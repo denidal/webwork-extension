@@ -11,3 +11,5 @@
 
 ## Mission Statement
 Making lives more convenient. If it saves you a couple of seconds, we did our job.
+
+![Project Logo](logo.png)
