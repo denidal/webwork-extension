@@ -1,4 +1,4 @@
-# [Project Name] - Design Specification
+# [WebWork Quality of Life Update] 
 
 **Team Name:** [Intentional Game Design]  
 **Team Members & Roles:**  
