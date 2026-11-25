@@ -50,6 +50,31 @@
       <p class="note">The session countdown is an estimate, not a server-confirmed timer.</p>
     </section>
 
+    <section class="section">
+      <h4>PDF Extractor</h4>
+
+      <label for="pdfFileInput" class="note">Select a PDF file to extract:</label>
+      <input type="file" id="pdfFileInput" accept="application/pdf,.pdf" />
+
+      <p id="pdfExtractStatus" class="status">No PDF selected.</p>
+
+      <div class="actions">
+        <button id="extractPdfBtn" type="button">Extract PDF</button>
+        <button id="clearPdfBtn" type="button">Clear</button>
+      </div>
+
+      <textarea
+        id="pdfExtractOutput"
+        rows="6"
+        placeholder="Extracted text or results will appear here..."
+        readonly></textarea>
+
+      <p class="note">
+        Extraction runs locally or via your configured backend/extractor service depending on how your extension is
+        wired.
+      </p>
+    </section>
+
     <script src="popup.js"></script>
   </body>
 </html>
