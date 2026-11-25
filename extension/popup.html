@@ -9,71 +9,82 @@
   <body>
     <h3>WeBWorK Preview</h3>
 
-    <section class="section">
-      <label class="toggle">
-        <span>Live Preview</span>
-        <input type="checkbox" id="enabled" />
-        <span class="slider"></span>
-      </label>
-    </section>
+    <div class="tabs">
+      <button type="button" class="tab-btn active" data-tab="tab-preview">Preview</button>
+      <button type="button" class="tab-btn" data-tab="tab-pdf">PDF Extractor</button>
+    </div>
 
-    <section class="section">
-      <h4>Session Protection</h4>
+    <!-- TAB 1: Live Preview & Session Protection -->
+    <div id="tab-preview" class="tab-panel active">
+      <section class="section">
+        <label class="toggle">
+          <span>Live Preview</span>
+          <input type="checkbox" id="enabled" />
+          <span class="slider"></span>
+        </label>
+      </section>
 
-      <label class="toggle">
-        <span>Enable Protection</span>
-        <input type="checkbox" id="protectionEnabled" />
-        <span class="slider"></span>
-      </label>
+      <section class="section">
+        <h4>Session Protection</h4>
 
-      <label class="toggle">
-        <span>Show Notifications</span>
-        <input type="checkbox" id="floatingPanelEnabled" />
-        <span class="slider"></span>
-      </label>
+        <label class="toggle">
+          <span>Enable Protection</span>
+          <input type="checkbox" id="protectionEnabled" />
+          <span class="slider"></span>
+        </label>
 
-      <p id="sessionStatus" class="status">Checking status...</p>
+        <label class="toggle">
+          <span>Show Notifications</span>
+          <input type="checkbox" id="floatingPanelEnabled" />
+          <span class="slider"></span>
+        </label>
 
-      <div class="actions">
-        <button id="saveAnswers">Save answers now</button>
-        <button id="restoreAnswers">Restore manual snapshot</button>
-      </div>
+        <p id="sessionStatus" class="status">Checking status...</p>
 
-      <p class="note">
-        Automatic backups update as you type. Manual snapshots only change when you explicitly save them.
-      </p>
+        <div class="actions">
+          <button id="saveAnswers">Save answers now</button>
+          <button id="restoreAnswers">Restore manual snapshot</button>
+        </div>
 
-      <p class="note">
-        Notifications appear after page loads and successful automatic saves. They disappear after 10 seconds.
-      </p>
+        <p class="note">
+          Automatic backups update as you type. Manual snapshots only change when you explicitly save them.
+        </p>
 
-      <p class="note">The session countdown is an estimate, not a server-confirmed timer.</p>
-    </section>
+        <p class="note">
+          Notifications appear after page loads and successful automatic saves. They disappear after 10 seconds.
+        </p>
 
-    <section class="section">
-      <h4>PDF Extractor</h4>
+        <p class="note">The session countdown is an estimate, not a server-confirmed timer.</p>
+      </section>
+    </div>
 
-      <label for="pdfFileInput" class="note">Select a PDF file to extract:</label>
-      <input type="file" id="pdfFileInput" accept="application/pdf,.pdf" />
+    <!-- TAB 2: PDF Extractor -->
+    <div id="tab-pdf" class="tab-panel">
+      <section class="section">
+        <h4>PDF Extractor</h4>
 
-      <p id="pdfExtractStatus" class="status">No PDF selected.</p>
+        <label for="pdfFileInput" class="note">Select a PDF file to extract:</label>
+        <input type="file" id="pdfFileInput" accept="application/pdf,.pdf" />
 
-      <div class="actions">
-        <button id="extractPdfBtn" type="button">Extract PDF</button>
-        <button id="clearPdfBtn" type="button">Clear</button>
-      </div>
+        <p id="pdfExtractStatus" class="status">No PDF selected.</p>
 
-      <textarea
-        id="pdfExtractOutput"
-        rows="6"
-        placeholder="Extracted text or results will appear here..."
-        readonly></textarea>
+        <div class="actions">
+          <button id="extractPdfBtn" type="button">Extract PDF</button>
+          <button id="clearPdfBtn" type="button">Clear</button>
+        </div>
 
-      <p class="note">
-        Extraction runs locally or via your configured backend/extractor service depending on how your extension is
-        wired.
-      </p>
-    </section>
+        <textarea
+          id="pdfExtractOutput"
+          rows="6"
+          placeholder="Extracted text or results will appear here..."
+          readonly></textarea>
+
+        <p class="note">
+          Extraction runs locally or via your configured backend/extractor service depending on how your extension is
+          wired.
+        </p>
+      </section>
+    </div>
 
     <script src="popup.js"></script>
   </body>

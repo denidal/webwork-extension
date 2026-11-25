@@ -3,11 +3,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 
 # --- PDF Reading, Question Extraction, & PDF Generation ---
-from system.pdf_builder import build_pdf_with_visual
-from system.pdf_parser import extract_text, render_page_png
-from system.question_finder import find_questions
-
-
+# --- PDF Reading, Question Extraction, & PDF Generation ---
+from system.pdf_extractor.pdf_builder import build_pdf_with_visual
+from system.pdf_extractor.pdf_parser import extract_text, render_page_png
+from system.pdf_extractor.question_finder import find_questions
 app = FastAPI()
 
 app.add_middleware(

@@ -1,4 +1,3 @@
-
 const previewToggle = document.getElementById("enabled");
 const protectionToggle = document.getElementById("protectionEnabled");
 const panelToggle = document.getElementById("floatingPanelEnabled");
@@ -13,6 +12,130 @@ let activeTabId = null;
 let connected = false;
 
 // ==========================================
+// TAB SWITCHING
+// ==========================================
+
+function setupTabs() {
+    const buttons = document.querySelectorAll(".tab-btn");
+    const panels = document.querySelectorAll(".tab-panel");
+
+    if (!buttons.length || !panels.length) return;
+
+    function selectTab(tabId) {
+        buttons.forEach(btn => {
+            btn.classList.toggle("active", btn.dataset.tab === tabId);
+        });
+
+        panels.forEach(panel => {
+            const active = panel.id === tabId;
+            panel.classList.toggle("active", active);
+            panel.style.display = active ? "block" : "none";
+        });
+    }
+
+    buttons.forEach(btn => {
+        btn.addEventListener("click", () => {
+            if (btn.dataset.tab) {
+                selectTab(btn.dataset.tab);
+            }
+        });
+    });
+
+    const defaultTab =
+        document.querySelector(".tab-btn.active")?.dataset.tab ||
+        panels[0].id;
+    selectTab(defaultTab);
+}
+
+setupTabs();
+
+// ==========================================
+// PDF EXTRACTOR (FASTAPI /extract-questions)
+// ==========================================
+
+const pdfFileInput = document.getElementById("pdfFileInput");
+const extractPdfBtn = document.getElementById("extractPdfBtn");
+const clearPdfBtn = document.getElementById("clearPdfBtn");
+const pdfExtractStatus = document.getElementById("pdfExtractStatus");
+const pdfExtractOutput = document.getElementById("pdfExtractOutput");
+
+const PDF_API_URL = "http://127.0.0.1:8000/extract-questions";
+
+pdfFileInput?.addEventListener("change", () => {
+    const file = pdfFileInput.files?.[0];
+    if (pdfExtractStatus) {
+        pdfExtractStatus.textContent = file
+            ? `Selected: ${file.name}`
+            : "No PDF selected.";
+    }
+});
+
+extractPdfBtn?.addEventListener("click", async () => {
+    const file = pdfFileInput?.files?.[0];
+    if (!file) {
+        if (pdfExtractStatus) {
+            pdfExtractStatus.textContent = "Please choose a PDF file first.";
+        }
+        return;
+    }
+
+    if (pdfExtractStatus) {
+        pdfExtractStatus.textContent = "Generating practice_questions.pdf...";
+    }
+    if (extractPdfBtn) {
+        extractPdfBtn.disabled = true;
+    }
+
+    try {
+        const formData = new FormData();
+        formData.append("file", file);
+
+        const res = await fetch(PDF_API_URL, {
+            method: "POST",
+            body: formData
+        });
+
+        if (!res.ok) {
+            throw new Error(`Server returned ${res.status}`);
+        }
+
+        const pdfBlob = await res.blob();
+        const downloadUrl = URL.createObjectURL(pdfBlob);
+
+        const link = document.createElement("a");
+        link.href = downloadUrl;
+        link.download = "practice_questions.pdf";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(downloadUrl);
+
+        if (pdfExtractStatus) {
+            pdfExtractStatus.textContent = "Done! Downloaded practice_questions.pdf.";
+        }
+        if (pdfExtractOutput) {
+            pdfExtractOutput.value =
+                `Generated practice_questions.pdf from "${file.name}" (${(pdfBlob.size / 1024).toFixed(1)} KB).`;
+        }
+    } catch (err) {
+        if (pdfExtractStatus) {
+            pdfExtractStatus.textContent =
+                `Extraction failed: ${err.message}. Make sure uvicorn is running on port 8000.`;
+        }
+    } finally {
+        if (extractPdfBtn) {
+            extractPdfBtn.disabled = false;
+        }
+    }
+});
+
+clearPdfBtn?.addEventListener("click", () => {
+    if (pdfFileInput) pdfFileInput.value = "";
+    if (pdfExtractOutput) pdfExtractOutput.value = "";
+    if (pdfExtractStatus) pdfExtractStatus.textContent = "No PDF selected.";
+});
+
+// ==========================================
 // LOAD SETTINGS
 // ==========================================
 
@@ -23,20 +146,26 @@ chrome.storage.local.get(
         "floatingPanelEnabled"
     ],
     result => {
-        previewToggle.checked =
-            result.previewEnabled === undefined
-                ? true
-                : result.previewEnabled;
+        if (previewToggle) {
+            previewToggle.checked =
+                result.previewEnabled === undefined
+                    ? true
+                    : result.previewEnabled;
+        }
 
-        protectionToggle.checked =
-            result.protectionEnabled === undefined
-                ? true
-                : result.protectionEnabled;
+        if (protectionToggle) {
+            protectionToggle.checked =
+                result.protectionEnabled === undefined
+                    ? true
+                    : result.protectionEnabled;
+        }
 
-        panelToggle.checked =
-            result.floatingPanelEnabled === undefined
-                ? true
-                : result.floatingPanelEnabled;
+        if (panelToggle) {
+            panelToggle.checked =
+                result.floatingPanelEnabled === undefined
+                    ? true
+                    : result.floatingPanelEnabled;
+        }
     }
 );
 
@@ -44,19 +173,19 @@ chrome.storage.local.get(
 // SAVE SETTINGS
 // ==========================================
 
-previewToggle.addEventListener("change", () => {
+previewToggle?.addEventListener("change", () => {
     chrome.storage.local.set({
         previewEnabled: previewToggle.checked
     });
 });
 
-protectionToggle.addEventListener("change", () => {
+protectionToggle?.addEventListener("change", () => {
     chrome.storage.local.set({
         protectionEnabled: protectionToggle.checked
     });
 });
 
-panelToggle.addEventListener("change", () => {
+panelToggle?.addEventListener("change", () => {
     chrome.storage.local.set({
         floatingPanelEnabled: panelToggle.checked
     });
@@ -67,12 +196,14 @@ panelToggle.addEventListener("change", () => {
 // ==========================================
 
 function displayStatus(message) {
-    sessionStatus.textContent = message;
+    if (sessionStatus) {
+        sessionStatus.textContent = message;
+    }
 }
 
 function setControlsEnabled(enabled) {
-    saveButton.disabled = !enabled;
-    restoreButton.disabled = !enabled;
+    if (saveButton) saveButton.disabled = !enabled;
+    if (restoreButton) restoreButton.disabled = !enabled;
 }
 
 // ==========================================
@@ -102,10 +233,10 @@ function sendCommand(action) {
             if (response && response.message) {
                 displayStatus(response.message);
 
-                // A successful manual save means a snapshot exists.
                 if (
                     action === "SAVE_ANSWERS_NOW" &&
-                    response.ok
+                    response.ok &&
+                    restoreButton
                 ) {
                     restoreButton.disabled = false;
                 }
@@ -178,8 +309,9 @@ function checkActiveTab() {
 
                     setControlsEnabled(true);
 
-                    restoreButton.disabled =
-                        !response.hasBackup;
+                    if (restoreButton) {
+                        restoreButton.disabled = !response.hasBackup;
+                    }
 
                     if (response.hasBackup) {
                         const savedTime =
@@ -210,11 +342,11 @@ function checkActiveTab() {
 // BUTTON ACTIONS
 // ==========================================
 
-saveButton.addEventListener("click", () => {
+saveButton?.addEventListener("click", () => {
     sendCommand("SAVE_ANSWERS_NOW");
 });
 
-restoreButton.addEventListener("click", () => {
+restoreButton?.addEventListener("click", () => {
     sendCommand("RESTORE_ANSWERS");
 });
 
