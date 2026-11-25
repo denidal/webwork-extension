@@ -1,0 +1,53 @@
+{
+    "manifest_version": 3,
+    "name": "WeBWorK Live Preview",
+    "version": "1.0.0",
+    "description": "Live mathematical previews and local answer protection for WeBWorK.",
+    "permissions": [
+        "storage",
+        "activeTab"
+    ],
+    "host_permissions": [
+        "https://webwork.elearning.ubc.ca/*"
+    ],
+    "action": {
+        "default_popup": "popup.html"
+    },
+    "content_scripts": [
+        {
+            "matches": [
+                "https://webwork.elearning.ubc.ca/webwork2/*"
+            ],
+            "js": [
+                "katex.min.js",
+                "content.js",
+                "session-protection.js"
+            ],
+            "css": [
+                "styles.css"
+            ],
+            "run_at": "document_idle"
+        },
+        {
+            "matches": [
+                "https://webwork.elearning.ubc.ca/webwork2/*"
+            ],
+            "js": [
+                "auth-monitor.js"
+            ],
+            "run_at": "document_start",
+            "world": "MAIN"
+        }
+    ],
+    "web_accessible_resources": [
+        {
+            "resources": [
+                "katex.min.css",
+                "fonts/*"
+            ],
+            "matches": [
+                "https://webwork.elearning.ubc.ca/*"
+            ]
+        }
+    ]
+}
