@@ -21,7 +21,7 @@
             "js": [
                 "katex.min.js",
                 "content.js",
-                "session-protection.js"
+                "session/session-protection.js"
             ],
             "css": [
                 "styles.css"
@@ -33,7 +33,7 @@
                 "https://webwork.elearning.ubc.ca/webwork2/*"
             ],
             "js": [
-                "auth-monitor.js"
+                "session/auth-monitor.js"
             ],
             "run_at": "document_start",
             "world": "MAIN"

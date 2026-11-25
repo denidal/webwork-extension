@@ -18,13 +18,18 @@ def build_pdf_with_visual(questions: list[str], png_bytes: bytes | None = None) 
         y -= 20
 
     if png_bytes:
-        c.showPage()
+        if questions:
+            c.showPage()
         img = ImageReader(io.BytesIO(png_bytes))
         iw, ih = img.getSize()
-        max_w = width - 100
-        scale = min(max_w / iw, (height - 120) / ih)
-        draw_w, draw_h = iw * scale, ih * scale
-        c.drawImage(img, 50, height - 60 - draw_h, width=draw_w, height=draw_h)
+        if iw > 0 and ih > 0:
+            max_w = width - 100
+            max_h = height - 120
+            scale = min(max_w / iw, max_h / ih)
+            draw_w, draw_h = iw * scale, ih * scale
+            c.drawImage(img, 50, height - 60 - draw_h, width=draw_w, height=draw_h)
+    elif not questions:
+        c.showPage()
 
     c.save()
     buf.seek(0)
