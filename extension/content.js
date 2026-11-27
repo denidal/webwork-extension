@@ -1,6 +1,8 @@
 (() => {
     "use strict";
 
+    const API_BASE_URL = "https://webwork-extension.onrender.com";
+
     // Load KaTeX CSS directly from the Chrome extension.
     const katexStylesheet = document.createElement("link");
 
@@ -244,8 +246,8 @@
     // ==========================================
 
     const HOST_ID = "wwlp-full-popup-host";
-    const STATS_URL = "http://127.0.0.1:8000/statistics";
-    const PDF_URL = "http://127.0.0.1:8000/extract-questions";
+    const STATS_URL = `${API_BASE_URL}/statistics`;
+    const PDF_URL = `${API_BASE_URL}/extract-questions`;
     const PANE_WIDTH = 356;
 
     async function mountFullPopupPane() {
@@ -640,7 +642,7 @@
             } catch (err) {
                 if (pdfExtractStatus) {
                     pdfExtractStatus.textContent =
-                        `Extraction failed: ${err.message}. Make sure uvicorn is running on port 8000.`;
+                        `Extraction failed: ${err.message}. Check that the Render backend is awake and reachable.`;
                 }
             } finally {
                 if (extractPdfBtn) extractPdfBtn.disabled = false;
@@ -660,7 +662,7 @@
     // QUESTION COMPLETION & DIFFICULTY TRACKER
     // ==========================================
 
-    const RECORD_API_URL = "http://127.0.0.1:8000/statistics/completions";
+    const RECORD_API_URL = `${API_BASE_URL}/statistics/completions`;
 
     function getWeBWorKMetadata() {
         const userId =
