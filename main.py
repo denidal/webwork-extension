@@ -89,3 +89,13 @@ async def allow_private_network(request, call_next):
     if request.headers.get("access-control-request-private-network") == "true":
         response.headers["Access-Control-Allow-Private-Network"] = "true"
     return response
+
+
+class CalcEvalPayload(BaseModel):
+    expression: str
+
+
+@app.post("/calculator/eval")
+def eval_expression(payload: CalcEvalPayload):
+    # Add your safe math evaluation logic here if needed
+    return {"expression": payload.expression}

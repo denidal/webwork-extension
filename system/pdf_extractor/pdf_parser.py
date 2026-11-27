@@ -1,4 +1,4 @@
-# In system/pdf_parser.py
+
 import fitz
 
 

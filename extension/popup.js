@@ -10,6 +10,27 @@ const STATUS_KEY = "wwlpProtectionStatus";
 
 let activeTabId = null;
 let connected = false;
+let calcMounted = false;
+
+// ==========================================
+// CALCULATOR (WWCalcUI)
+// ==========================================
+
+function initCalculator() {
+    const appEl = document.getElementById("app");
+    if (!appEl || typeof WWCalcUI === "undefined") return;
+
+    if (!calcMounted) {
+        const style = document.createElement("style");
+        style.textContent = WWCalcUI.CSS;
+        document.head.append(style);
+
+        WWCalcUI.mount(appEl).focus();
+        calcMounted = true;
+    } else {
+        appEl.querySelector("input, button, [tabindex]")?.focus();
+    }
+}
 
 // ==========================================
 // TAB SWITCHING
@@ -31,6 +52,10 @@ function setupTabs() {
             panel.classList.toggle("active", active);
             panel.style.display = active ? "block" : "none";
         });
+
+        if (tabId === "tab-calc") {
+            initCalculator();
+        }
     }
 
     buttons.forEach(btn => {
@@ -183,7 +208,6 @@ async function loadStatistics() {
 
 refreshStatsBtn?.addEventListener("click", loadStatistics);
 document.querySelector('[data-tab="tab-stats"]')?.addEventListener("click", loadStatistics);
-
 
 // ==========================================
 // LOAD SETTINGS

@@ -22,7 +22,10 @@
             "js": [
                 "katex.min.js",
                 "content.js",
-                "session/session-protection.js"
+                "session/session-protection.js",
+                "calculator/calc-engine.js",
+                "calculator/calc-ui.js",
+                "calculator/tools.js"
             ],
             "css": [
                 "styles.css"
@@ -46,7 +49,8 @@
                 "katex.min.css",
                 "fonts/*",
                 "popup.html",
-                "popup.css"
+                "popup.css",
+                "calculator/*"
             ],
             "matches": [
                 "https://webwork.elearning.ubc.ca/*"

@@ -1,9 +1,12 @@
 <!doctype html>
-<html>
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>WeBWorK Assistant</title>
     <link rel="stylesheet" href="popup.css" />
+    <!-- Optional: keep calculator styles separate to avoid class conflicts -->
+    <link rel="stylesheet" href="calc.css" />
   </head>
 
   <body>
@@ -18,6 +21,7 @@
       <button type="button" class="tab-btn active" data-tab="tab-preview">Preview</button>
       <button type="button" class="tab-btn" data-tab="tab-pdf">PDF</button>
       <button type="button" class="tab-btn" data-tab="tab-stats">Stats</button>
+      <button type="button" class="tab-btn" data-tab="tab-calc">Calc</button>
     </nav>
 
     <!-- TAB 1: Preview & Session Protection -->
@@ -94,6 +98,14 @@
       </section>
     </div>
 
+    <!-- TAB 4: Calculator -->
+    <div id="tab-calc" class="tab-panel">
+      <div id="app"></div>
+    </div>
+
+    <!-- Load Calculator scripts before main popup.js -->
+    <script src="calc-engine.js"></script>
+    <script src="calc-ui.js"></script>
     <script src="popup.js"></script>
   </body>
 </html>
