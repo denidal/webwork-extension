@@ -82,3 +82,10 @@ def record_completion(payload: CompletionPayload):
 def get_statistics():
     stats = stats_service.get_statistics()
     return {"questions": [asdict(q) for q in stats]}
+
+@app.middleware("http")
+async def allow_private_network(request, call_next):
+    response = await call_next(request)
+    if request.headers.get("access-control-request-private-network") == "true":
+        response.headers["Access-Control-Allow-Private-Network"] = "true"
+    return response

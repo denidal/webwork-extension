@@ -103,8 +103,8 @@
 
         Object.assign(statusPanel.style, {
             position: "fixed",
-            top: "15px",
-            right: "15px",
+            bottom: "15px",
+            left: "15px",
             zIndex: "2147483647",
             width: "300px",
             boxSizing: "border-box",

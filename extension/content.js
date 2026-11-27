@@ -238,12 +238,369 @@
         "[WeBWorK Preview] KaTeX available:",
         typeof katex !== "undefined"
     );
+    
+    // ==========================================
+    // ALWAYS-OPEN FULL POPUP DOCKED PANE
+    // ==========================================
+
+    const HOST_ID = "wwlp-full-popup-host";
+    const STATS_URL = "http://127.0.0.1:8000/statistics";
+    const PDF_URL = "http://127.0.0.1:8000/extract-questions";
+    const PANE_WIDTH = 356;
+
+    async function mountFullPopupPane() {
+        if (document.getElementById(HOST_ID) || !document.body) return;
+
+        const host = document.createElement("aside");
+        host.id = HOST_ID;
+        host.style.cssText = `
+            position: fixed;
+            top: 12px;
+            right: 12px;
+            width: ${PANE_WIDTH}px;
+            max-width: calc(100vw - 24px);
+            max-height: calc(100vh - 24px);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            z-index: 2147483647;
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
+            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.2);
+        `;
+
+        const shadow = host.attachShadow({ mode: "open" });
+
+        const styleLink = document.createElement("link");
+        styleLink.rel = "stylesheet";
+        styleLink.href = chrome.runtime.getURL("popup.css");
+
+        const extraStyle = document.createElement("style");
+        extraStyle.textContent = `
+            :host {
+                display: block;
+                background: #f8fafc;
+            }
+            body {
+                width: 100% !important;
+                min-height: 0 !important;
+                padding: 10px 14px 14px !important;
+                margin: 0 !important;
+                background: #f8fafc !important;
+                border-radius: 0 0 12px 12px;
+                box-sizing: border-box;
+            }
+            .wwlp-dock-bar {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding: 10px 14px 6px;
+                background: #f1f5f9;
+                border-bottom: 1px solid #e2e8f0;
+            }
+            .wwlp-dock-label {
+                font-size: 10px;
+                font-weight: 700;
+                color: #64748b;
+                text-transform: uppercase;
+                letter-spacing: 0.06em;
+            }
+            .wwlp-dock-btn {
+                padding: 3px 9px;
+                font-size: 11px;
+                font-weight: 600;
+                border-radius: 6px;
+                background: #ffffff;
+                border: 1px solid #cbd5e1;
+                color: #334155;
+                cursor: pointer;
+                transition: background 0.15s ease, color 0.15s ease;
+            }
+            .wwlp-dock-btn:hover {
+                background: #e2e8f0;
+                color: #0f172a;
+            }
+            .wwlp-dock-body {
+                background: #f8fafc;
+            }
+            .wwlp-collapsed .wwlp-dock-body {
+                display: none !important;
+            }
+            .wwlp-collapsed .wwlp-dock-bar {
+                border-bottom: none;
+                padding: 8px 12px;
+            }
+            .stat-item {
+                transition: border-color 0.15s ease, background 0.15s ease;
+            }
+            .stat-item:hover {
+                background: #f1f5f9 !important;
+                border-color: #cbd5e1 !important;
+            }
+            .stats-list {
+                max-height: 280px !important;
+            }
+            .stats-list::-webkit-scrollbar {
+                width: 6px;
+            }
+            .stats-list::-webkit-scrollbar-thumb {
+                background: #cbd5e1;
+                border-radius: 999px;
+            }
+        `;
+
+        const res = await fetch(chrome.runtime.getURL("popup.html"));
+        const htmlText = await res.text();
+        const parser = new DOMParser();
+        const parsedDoc = parser.parseFromString(htmlText, "text/html");
+
+        shadow.appendChild(styleLink);
+        shadow.appendChild(extraStyle);
+
+        const dockBar = document.createElement("div");
+        dockBar.className = "wwlp-dock-bar";
+
+        const dockLabel = document.createElement("span");
+        dockLabel.className = "wwlp-dock-label";
+        dockLabel.textContent = "Docked Panel";
+
+        const toggleCollapseBtn = document.createElement("button");
+        toggleCollapseBtn.type = "button";
+        toggleCollapseBtn.className = "wwlp-dock-btn";
+        toggleCollapseBtn.textContent = "Minimize";
+
+        dockBar.appendChild(dockLabel);
+        dockBar.appendChild(toggleCollapseBtn);
+        shadow.appendChild(dockBar);
+
+        const dockBody = document.createElement("div");
+        dockBody.className = "wwlp-dock-body";
+        Array.from(parsedDoc.body.childNodes).forEach(node => {
+            dockBody.appendChild(node.cloneNode(true));
+        });
+        shadow.appendChild(dockBody);
+
+        document.body.appendChild(host);
+
+        let isCollapsed = false;
+        let isPaneEnabled = true;
+
+        function syncLayoutSpacing() {
+            const shouldPad =
+                isPaneEnabled && !isCollapsed && window.innerWidth >= 1150;
+            document.body.style.paddingRight = shouldPad
+                ? `${PANE_WIDTH + 24}px`
+                : "";
+        }
+
+        toggleCollapseBtn.addEventListener("click", () => {
+            isCollapsed = !isCollapsed;
+            host.classList.toggle("wwlp-collapsed", isCollapsed);
+            host.style.width = isCollapsed ? "220px" : `${PANE_WIDTH}px`;
+            toggleCollapseBtn.textContent = isCollapsed ? "Expand" : "Minimize";
+            syncLayoutSpacing();
+        });
+
+        window.addEventListener("resize", syncLayoutSpacing);
+
+        wireDockedPopupEvents(shadow, host, visible => {
+            isPaneEnabled = visible;
+            host.hidden = !visible;
+            syncLayoutSpacing();
+        });
+    }
+
+    function wireDockedPopupEvents(shadow, host, onVisibilityChange) {
+        const q = selector => shadow.querySelector(selector);
+        const qAll = selector => Array.from(shadow.querySelectorAll(selector));
+
+        // Tab switching
+        const tabButtons = qAll(".tab-btn");
+        const tabPanels = qAll(".tab-panel");
+
+        function selectTab(tabId) {
+            tabButtons.forEach(btn => {
+                btn.classList.toggle("active", btn.dataset.tab === tabId);
+            });
+            tabPanels.forEach(panel => {
+                panel.classList.toggle("active", panel.id === tabId);
+            });
+        }
+
+        tabButtons.forEach(btn => {
+            btn.addEventListener("click", () => {
+                if (btn.dataset.tab) selectTab(btn.dataset.tab);
+            });
+        });
+
+        const defaultTab =
+            tabButtons.find(b => b.classList.contains("active"))?.dataset.tab ||
+            tabPanels[0]?.id;
+        if (defaultTab) selectTab(defaultTab);
+
+        // Toggle switches synced with chrome.storage.local
+        const previewToggle = q("#enabled");
+        const protectionToggle = q("#protectionEnabled");
+        const panelToggle = q("#floatingPanelEnabled");
+
+        chrome.storage.local.get(
+            ["previewEnabled", "protectionEnabled", "floatingPanelEnabled"],
+            result => {
+                if (previewToggle) {
+                    previewToggle.checked =
+                        result.previewEnabled === undefined ? true : result.previewEnabled;
+                }
+                if (protectionToggle) {
+                    protectionToggle.checked =
+                        result.protectionEnabled === undefined ? true : result.protectionEnabled;
+                }
+                const paneVisible =
+                    result.floatingPanelEnabled === undefined
+                        ? true
+                        : result.floatingPanelEnabled;
+                if (panelToggle) panelToggle.checked = paneVisible;
+                onVisibilityChange(paneVisible);
+            }
+        );
+
+        previewToggle?.addEventListener("change", () => {
+            chrome.storage.local.set({ previewEnabled: previewToggle.checked });
+        });
+
+        protectionToggle?.addEventListener("change", () => {
+            chrome.storage.local.set({ protectionEnabled: protectionToggle.checked });
+        });
+
+        panelToggle?.addEventListener("change", () => {
+            chrome.storage.local.set({ floatingPanelEnabled: panelToggle.checked });
+        });
+
+        chrome.storage.onChanged.addListener((changes, area) => {
+            if (area !== "local") return;
+            if (changes.floatingPanelEnabled) {
+                const visible = changes.floatingPanelEnabled.newValue !== false;
+                if (panelToggle) panelToggle.checked = visible;
+                onVisibilityChange(visible);
+            }
+        });
+
+        // Stats tab loader
+        const refreshStatsBtn = q("#refreshStatsBtn");
+        const statsStatus = q("#statsStatus");
+        const statsList = q("#statsList");
+
+        async function loadStats() {
+            if (!statsStatus || !statsList) return;
+            statsStatus.textContent = "Loading statistics...";
+            statsList.innerHTML = "";
+            try {
+                const r = await fetch(STATS_URL);
+                if (!r.ok) throw new Error(`Server returned ${r.status}`);
+                const data = await r.json();
+                const questions = Array.isArray(data.questions) ? data.questions : [];
+                if (!questions.length) {
+                    statsStatus.textContent = "No question completions recorded yet.";
+                    return;
+                }
+                statsStatus.textContent = `Showing ${questions.length} question(s):`;
+                questions.forEach(itemData => {
+                    const row = document.createElement("div");
+                    row.className = "stat-item";
+                    row.innerHTML = `
+                        <div>
+                            <strong>${itemData.question_id}</strong>
+                            <div class="stat-meta">
+                                Avg attempts: ${Number(itemData.avg_attempts).toFixed(1)} · Avg time: ${Math.round(Number(itemData.avg_time))}s · Users: ${itemData.correct_users}
+                            </div>
+                        </div>
+                        <span class="badge badge-${itemData.difficulty}">${itemData.difficulty}</span>
+                    `;
+                    statsList.appendChild(row);
+                });
+            } catch (err) {
+                statsStatus.textContent = `Could not load stats: ${err.message}`;
+            }
+        }
+
+        refreshStatsBtn?.addEventListener("click", loadStats);
+        q('[data-tab="tab-stats"]')?.addEventListener("click", loadStats);
+        loadStats();
+
+        // PDF extractor handler
+        const pdfFileInput = q("#pdfFileInput");
+        const extractPdfBtn = q("#extractPdfBtn");
+        const clearPdfBtn = q("#clearPdfBtn");
+        const pdfExtractStatus = q("#pdfExtractStatus");
+        const pdfExtractOutput = q("#pdfExtractOutput");
+
+        pdfFileInput?.addEventListener("change", () => {
+            const file = pdfFileInput.files?.[0];
+            if (pdfExtractStatus) {
+                pdfExtractStatus.textContent = file
+                    ? `Selected: ${file.name}`
+                    : "No PDF selected.";
+            }
+        });
+
+        extractPdfBtn?.addEventListener("click", async () => {
+            const file = pdfFileInput?.files?.[0];
+            if (!file) {
+                if (pdfExtractStatus) {
+                    pdfExtractStatus.textContent = "Please choose a PDF file first.";
+                }
+                return;
+            }
+            if (pdfExtractStatus) {
+                pdfExtractStatus.textContent = "Generating practice_questions.pdf...";
+            }
+            if (extractPdfBtn) extractPdfBtn.disabled = true;
+            try {
+                const formData = new FormData();
+                formData.append("file", file);
+                const r = await fetch(PDF_URL, { method: "POST", body: formData });
+                if (!r.ok) throw new Error(`Server returned ${r.status}`);
+                const blob = await r.blob();
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = "practice_questions.pdf";
+                shadow.appendChild(a);
+                a.click();
+                a.remove();
+                URL.revokeObjectURL(url);
+                if (pdfExtractStatus) {
+                    pdfExtractStatus.textContent = "Done! Downloaded practice_questions.pdf.";
+                }
+                if (pdfExtractOutput) {
+                    pdfExtractOutput.value =
+                        `Generated practice_questions.pdf from "${file.name}" (${(blob.size / 1024).toFixed(1)} KB).`;
+                }
+            } catch (err) {
+                if (pdfExtractStatus) {
+                    pdfExtractStatus.textContent =
+                        `Extraction failed: ${err.message}. Make sure uvicorn is running on port 8000.`;
+                }
+            } finally {
+                if (extractPdfBtn) extractPdfBtn.disabled = false;
+            }
+        });
+
+        clearPdfBtn?.addEventListener("click", () => {
+            if (pdfFileInput) pdfFileInput.value = "";
+            if (pdfExtractOutput) pdfExtractOutput.value = "";
+            if (pdfExtractStatus) pdfExtractStatus.textContent = "No PDF selected.";
+        });
+    }
+
+    mountFullPopupPane();
+
 
     // ==========================================
     // QUESTION COMPLETION & DIFFICULTY TRACKER
     // ==========================================
 
-    const RECORD_API_URL = "http://127.0.0.1:8000/statistics/record";
+    const RECORD_API_URL = "http://127.0.0.1:8000/statistics/completions";
 
     function getWeBWorKMetadata() {
         const userId =
