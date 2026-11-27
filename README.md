@@ -1,33 +1,40 @@
-# [WebWork Quality of Life Update] 
+# Webwork- Group <Your Group Number>
 
-**Team Name:** [Intentional Game Design]  
-**Team Members & Roles:**  
-- **Project Manager:** [Fergus Wang]  
-- **Designer:** [Victor Xie]  
-- **Developer:** [Deniz DALBASI]  
-- **Members:** [Chinmay Sharma, Kenn Wong]
+*Write this README for a classmate who is not familiar with your project or your tech stack. Don't assume they know your tools, libraries, or terminology.*
 
----
+## Source Code
 
-## Mission Statement
-Making lives more convenient. If it saves you a couple of seconds, we did our job.
+*Which folder contains all of the source code, and how is it organized? Explain it so that a classmate who is not familiar with your project or your tech stack can find their way around. The source code should be well documented.*
 
+## Installation
 
----
-## Problem
-Online platforms like WeBWorK are an important part of math courses, helping students practice and understand difficult concepts and test their understanding. However, WeBWorK's outdated user interface makes doing homework unappealing and not convenient. Students spend too much time dealing with strict syntax rules without seeing what they type, manually copying formulas into graphing calculators like Desmos, and clearing old answers just to practice a problem again. This missing functionality distracts students from actually learning the math.
+*How does someone who wasn't involved in building the project install and run it? Write the steps for a classmate who is not familiar with your project or your tech stack: name what needs to be installed and don't skip steps. (Consider using Docker.)*
 
+## Usage
 
----
+*After the software is installed, how does someone use it? Explain what they do and what to expect, for a classmate who is not familiar with your project or your tech stack.*
 
-## Solution
-Our browser extension solves these issues by adding practical features directly into the WeBWorK interface. Crucially, it respects academic integrity by helping with visualization and practice without directly giving away answers:
-* **Live Equation Preview:** Shows students a real-time visual preview of their equations as they type, helping them catch syntax errors instantly.
-* **Graphing Integration:** Automatically translates equations as they type and displays interactive graphs right when students need them.
-* **One-Click Answer Reset:** Provides an easy shortcut to clear previous answers instantly, allowing students to re-test and practice problems repeatedly without manual hassle.
-* **Find Similar Questions:** Finds similar questions from the Textbook.
-* **Question timer & Analysis:** Checks how long you spent on each question and shows general strengths and weaknesses.
+## Testing
 
----
-![Project Logo](logo.png)
+*How does someone run the tests automatically? What is and isn't tested? What is the code coverage for the project? Write this for a classmate who is not familiar with your project or your tech stack. The subsections below break this down.*
+
+### Running the Tests
+
+*How does someone run the tests automatically?*
+
+### Testing Approach
+
+*What is tested, and what is not?*
+
+### Code Coverage
+
+*How is code coverage determined, and what is the code coverage for the project? Report line coverage and branch coverage at a minimum.*
+
+## Known Bugs
+
+*What are the known bugs? List and describe each one so that a classmate who is not familiar with your project can understand it.*
+
+## Contributions Statement
+
+*What did each team member contribute to the project? The statement should be complete, and every student should write their own contributions.*
 
