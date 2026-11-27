@@ -18,7 +18,7 @@
   const style = document.createElement("style");
   style.textContent = `
 :host { all: initial; }
-* { box-sizing: border-box; }
+- { box-sizing: border-box; }
 .launcher {
   position: fixed; right: 16px; bottom: 16px; z-index: 2147483000;
   display: flex; gap: 8px; padding: 6px;
@@ -173,6 +173,13 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
     threeDBtn.setAttribute("aria-pressed", String(threeDView.panel.isOpen()));
   }
 
+  function notifyCalcState(isOpen) {
+    window.dispatchEvent(new CustomEvent("ww-calc-state", { detail: { open: isOpen } }));
+    try {
+      chrome.storage.local.set({ wwCalcOpen: isOpen });
+    } catch (_) {}
+  }
+
   // ---------------------------------------------------------------------------
   // Regular calculator
   // ---------------------------------------------------------------------------
@@ -180,16 +187,22 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
     className: "calc-panel",
     title: "Calculator",
     closeLabel: "Hide calculator",
-    onClose: () => { calcPanel.close(); sync(); }
+    onClose: () => {
+      calcPanel.close();
+      sync();
+      notifyCalcState(false);
+    }
   });
   const calcUI = WWCalcUI.mount(calcPanel.el);
 
   calcBtn.addEventListener("click", () => {
     if (calcPanel.isOpen()) {
       calcPanel.close();
+      notifyCalcState(false);
     } else {
       calcPanel.open(16, 72);
       calcUI.focus();
+      notifyCalcState(true);
     }
     sync();
   });

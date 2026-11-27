@@ -8,6 +8,16 @@ const restoreButton = document.getElementById("restoreAnswers");
 
 const STATUS_KEY = "wwlpProtectionStatus";
 
+// Add near the top of popup.js
+const dockRoot = document.currentScript?.getRootNode?.();
+const uiRoot =
+  dockRoot && dockRoot.host
+    ? dockRoot
+    : document;
+
+const $ = (id) => uiRoot.getElementById(id) || document.getElementById(id);
+const $$ = (sel) => Array.from(uiRoot.querySelectorAll(sel));
+
 let activeTabId = null;
 let connected = false;
 let calcMounted = false;
@@ -17,13 +27,14 @@ let calcMounted = false;
 // ==========================================
 
 function initCalculator() {
-    const appEl = document.getElementById("app");
+    const appEl = $("app");
     if (!appEl || typeof WWCalcUI === "undefined") return;
 
     if (!calcMounted) {
+        const targetHead = uiRoot === document ? document.head : uiRoot;
         const style = document.createElement("style");
         style.textContent = WWCalcUI.CSS;
-        document.head.append(style);
+        targetHead.append(style);
 
         WWCalcUI.mount(appEl).focus();
         calcMounted = true;
@@ -443,6 +454,11 @@ chrome.storage.onChanged.addListener(
         }
     }
 );
+chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes.wwCalcOpen?.newValue === true) {
+        window.close();
+    }
+});
 
 // ==========================================
 // INITIALIZE

@@ -238,7 +238,7 @@
         "[WeBWorK Preview] KaTeX available:",
         typeof katex !== "undefined"
     );
-    
+
     // ==========================================
     // ALWAYS-OPEN FULL POPUP DOCKED PANE
     // ==========================================
@@ -306,10 +306,16 @@
                 text-transform: uppercase;
                 letter-spacing: 0.06em;
             }
+            .wwlp-dock-actions {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+            }
             .wwlp-dock-btn {
                 padding: 3px 9px;
                 font-size: 11px;
                 font-weight: 600;
+                line-height: 1.2;
                 border-radius: 6px;
                 background: #ffffff;
                 border: 1px solid #cbd5e1;
@@ -320,6 +326,11 @@
             .wwlp-dock-btn:hover {
                 background: #e2e8f0;
                 color: #0f172a;
+            }
+            .wwlp-dock-close {
+                padding: 2px 7px;
+                font-size: 13px;
+                font-weight: 700;
             }
             .wwlp-dock-body {
                 background: #f8fafc;
@@ -365,17 +376,28 @@
         dockLabel.className = "wwlp-dock-label";
         dockLabel.textContent = "Docked Panel";
 
+        const dockActions = document.createElement("div");
+        dockActions.className = "wwlp-dock-actions";
+
         const toggleCollapseBtn = document.createElement("button");
         toggleCollapseBtn.type = "button";
         toggleCollapseBtn.className = "wwlp-dock-btn";
         toggleCollapseBtn.textContent = "Minimize";
 
-        dockBar.appendChild(dockLabel);
-        dockBar.appendChild(toggleCollapseBtn);
+        const closePaneBtn = document.createElement("button");
+        closePaneBtn.type = "button";
+        closePaneBtn.className = "wwlp-dock-btn wwlp-dock-close";
+        closePaneBtn.setAttribute("aria-label", "Close panel");
+        closePaneBtn.title = "Close panel";
+        closePaneBtn.textContent = "×";
+
+        dockActions.append(toggleCollapseBtn, closePaneBtn);
+        dockBar.append(dockLabel, dockActions);
         shadow.appendChild(dockBar);
 
         const dockBody = document.createElement("div");
         dockBody.className = "wwlp-dock-body";
+        dockBody.style.cssText = "overflow-y: auto; flex: 1; max-height: calc(100vh - 70px);";
         Array.from(parsedDoc.body.childNodes).forEach(node => {
             dockBody.appendChild(node.cloneNode(true));
         });
@@ -385,13 +407,38 @@
 
         let isCollapsed = false;
         let isPaneEnabled = true;
+        let hiddenForCalc = false;
 
         function syncLayoutSpacing() {
             const shouldPad =
-                isPaneEnabled && !isCollapsed && window.innerWidth >= 1150;
+                isPaneEnabled && !hiddenForCalc && !isCollapsed && window.innerWidth >= 1150;
             document.body.style.paddingRight = shouldPad
                 ? `${PANE_WIDTH + 24}px`
                 : "";
+        }
+
+        function setDockedHiddenForCalc(shouldHide) {
+            if (shouldHide) {
+                if (isPaneEnabled && !host.hidden) {
+                    hiddenForCalc = true;
+                    host.hidden = true;
+                    syncLayoutSpacing();
+                }
+            } else if (hiddenForCalc) {
+                hiddenForCalc = false;
+                if (isPaneEnabled) {
+                    host.hidden = false;
+                    syncLayoutSpacing();
+                }
+            }
+        }
+
+        function turnOffDockedPane() {
+            isPaneEnabled = false;
+            hiddenForCalc = false;
+            host.hidden = true;
+            syncLayoutSpacing();
+            chrome.storage.local.set({ floatingPanelEnabled: false });
         }
 
         toggleCollapseBtn.addEventListener("click", () => {
@@ -402,11 +449,25 @@
             syncLayoutSpacing();
         });
 
+        closePaneBtn.addEventListener("click", turnOffDockedPane);
+
+        chrome.storage.local.get({ wwCalcOpen: false }, res => {
+            if (res.wwCalcOpen) {
+                setDockedHiddenForCalc(true);
+            }
+        });
+
+        chrome.storage.onChanged.addListener((changes, area) => {
+            if (area === "local" && changes.wwCalcOpen) {
+                setDockedHiddenForCalc(Boolean(changes.wwCalcOpen.newValue));
+            }
+        });
+
         window.addEventListener("resize", syncLayoutSpacing);
 
         wireDockedPopupEvents(shadow, host, visible => {
             isPaneEnabled = visible;
-            host.hidden = !visible;
+            host.hidden = !visible || hiddenForCalc;
             syncLayoutSpacing();
         });
     }
@@ -594,7 +655,6 @@
     }
 
     mountFullPopupPane();
-
 
     // ==========================================
     // QUESTION COMPLETION & DIFFICULTY TRACKER
