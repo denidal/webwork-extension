@@ -136,6 +136,56 @@ clearPdfBtn?.addEventListener("click", () => {
 });
 
 // ==========================================
+// QUESTION STATISTICS
+// ==========================================
+
+const refreshStatsBtn = document.getElementById("refreshStatsBtn");
+const statsStatus = document.getElementById("statsStatus");
+const statsList = document.getElementById("statsList");
+
+const STATS_API_URL = "http://127.0.0.1:8000/statistics";
+
+async function loadStatistics() {
+    if (!statsStatus || !statsList) return;
+    statsStatus.textContent = "Loading statistics...";
+    statsList.innerHTML = "";
+
+    try {
+        const res = await fetch(STATS_API_URL);
+        if (!res.ok) throw new Error(`Server returned ${res.status}`);
+        const data = await res.json();
+        const questions = Array.isArray(data.questions) ? data.questions : [];
+
+        if (!questions.length) {
+            statsStatus.textContent = "No question completions recorded yet.";
+            return;
+        }
+
+        statsStatus.textContent = `Showing ${questions.length} question(s):`;
+        questions.forEach(q => {
+            const item = document.createElement("div");
+            item.className = "stat-item";
+            item.innerHTML = `
+                <div>
+                    <strong>${q.question_id}</strong>
+                    <div class="stat-meta">
+                        Avg attempts: ${q.avg_attempts.toFixed(1)} · Avg time: ${q.avg_time.toFixed(0)}s · Users: ${q.correct_users}
+                    </div>
+                </div>
+                <span class="badge badge-${q.difficulty}">${q.difficulty}</span>
+            `;
+            statsList.appendChild(item);
+        });
+    } catch (err) {
+        statsStatus.textContent = `Could not load stats: ${err.message}`;
+    }
+}
+
+refreshStatsBtn?.addEventListener("click", loadStatistics);
+document.querySelector('[data-tab="tab-stats"]')?.addEventListener("click", loadStatistics);
+
+
+// ==========================================
 // LOAD SETTINGS
 // ==========================================
 

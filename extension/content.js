@@ -239,4 +239,121 @@
         typeof katex !== "undefined"
     );
 
+    // ==========================================
+    // QUESTION COMPLETION & DIFFICULTY TRACKER
+    // ==========================================
+
+    const RECORD_API_URL = "http://127.0.0.1:8000/statistics/record";
+
+    function getWeBWorKMetadata() {
+        const userId =
+            document.querySelector('input[name="user"]')?.value?.trim() ||
+            document.querySelector('input[name="effectiveUser"]')?.value?.trim() ||
+            "";
+
+        const pathParts = window.location.pathname
+            .split("/")
+            .filter(Boolean);
+        // Typical UBC WeBWorK URL: /webwork2/<course>/<set>/<problem>/
+        const setId =
+            document.querySelector('input[name="set"]')?.value?.trim() ||
+            pathParts[2] ||
+            "";
+        const probNum =
+            document.querySelector('input[name="problem"]')?.value?.trim() ||
+            pathParts[3] ||
+            "";
+
+        const questionId = setId && probNum ? `${setId} #${probNum}` : probNum;
+
+        const rawAttempts =
+            document.querySelector('input[name="numAttempts"]')?.value ||
+            document.querySelector('input[name="num_attempts"]')?.value;
+        const attempts = rawAttempts ? parseInt(rawAttempts, 10) : 1;
+
+        return {
+            userId,
+            questionId,
+            attempts: Number.isFinite(attempts) && attempts > 0 ? attempts : 1
+        };
+    }
+
+    function isQuestionFullyCorrect() {
+        // Check WeBWorK result banner / score summary for 100% completion
+        const resultSummary = document.querySelector(
+            "#score_summary, .ResultsWithoutError, .ResultsWithError, #problem_result_summary"
+        );
+        if (!resultSummary) return false;
+
+        const text = resultSummary.textContent || "";
+        // Matches "100%" or "all of the answers are correct"
+        if (/100%/.test(text) || /all of the answers are correct/i.test(text)) {
+            return true;
+        }
+
+        // Fallback: check individual answer rows in #attemptResults table
+        const rows = document.querySelectorAll("#attemptResults tbody tr");
+        if (rows.length > 0) {
+            return Array.from(rows).every(row =>
+                /correct/i.test(row.textContent || "") &&
+                !/incorrect/i.test(row.textContent || "")
+            );
+        }
+
+        return false;
+    }
+
+    async function trackQuestionCompletion() {
+        const { userId, questionId, attempts } = getWeBWorKMetadata();
+        if (!userId || !questionId) return;
+
+        const timerKey = `wwlp_start_${userId}_${questionId}`;
+        const sentKey = `wwlp_sent_${userId}_${questionId}`;
+
+        // Already reported this completion from this browser
+        if (localStorage.getItem(sentKey) === "true") return;
+
+        // Start timer on first visit to this problem
+        let startTime = Number(localStorage.getItem(timerKey));
+        if (!startTime) {
+            startTime = Date.now();
+            localStorage.setItem(timerKey, String(startTime));
+        }
+
+        if (!isQuestionFullyCorrect()) return;
+
+        const timeSpent = Math.max(
+            1,
+            Math.round((Date.now() - startTime) / 1000)
+        );
+
+        try {
+            const res = await fetch(RECORD_API_URL, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    user_id: userId,
+                    question_id: questionId,
+                    attempts,
+                    time_spent: timeSpent
+                })
+            });
+
+            if (res.ok) {
+                localStorage.setItem(sentKey, "true");
+                localStorage.removeItem(timerKey);
+                console.log("[WeBWorK Stats] Recorded completion:", {
+                    userId,
+                    questionId,
+                    attempts,
+                    timeSpent
+                });
+            }
+        } catch (err) {
+            console.error("[WeBWorK Stats] Failed to record completion:", err);
+        }
+    }
+
+    trackQuestionCompletion();
+
 })();
