@@ -1,3 +1,5 @@
+const API_BASE_URL = "https://webwork-extension.onrender.com";
+
 const previewToggle = document.getElementById("enabled");
 const protectionToggle = document.getElementById("protectionEnabled");
 const panelToggle = document.getElementById("floatingPanelEnabled");
@@ -95,7 +97,7 @@ const clearPdfBtn = document.getElementById("clearPdfBtn");
 const pdfExtractStatus = document.getElementById("pdfExtractStatus");
 const pdfExtractOutput = document.getElementById("pdfExtractOutput");
 
-const PDF_API_URL = "http://127.0.0.1:8000/extract-questions";
+const PDF_API_URL = `${API_BASE_URL}/extract-questions`;
 
 pdfFileInput?.addEventListener("change", () => {
     const file = pdfFileInput.files?.[0];
@@ -156,7 +158,7 @@ extractPdfBtn?.addEventListener("click", async () => {
     } catch (err) {
         if (pdfExtractStatus) {
             pdfExtractStatus.textContent =
-                `Extraction failed: ${err.message}. Make sure uvicorn is running on port 8000.`;
+                `Extraction failed: ${err.message}. Check that the Render backend is awake and reachable.`;
         }
     } finally {
         if (extractPdfBtn) {
@@ -179,7 +181,7 @@ const refreshStatsBtn = document.getElementById("refreshStatsBtn");
 const statsStatus = document.getElementById("statsStatus");
 const statsList = document.getElementById("statsList");
 
-const STATS_API_URL = "http://127.0.0.1:8000/statistics";
+const STATS_API_URL = `${API_BASE_URL}/statistics`;
 
 async function loadStatistics() {
     if (!statsStatus || !statsList) return;
