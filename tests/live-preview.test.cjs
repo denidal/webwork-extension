@@ -42,6 +42,7 @@ test("live preview renders answer edits and dynamically added fields", async () 
         },
         katex: {render: (latex, target) => { rendered.push(latex); target.textContent = latex; }},
         trackLeaderboardQuestion() {},
+        studyQuestionStats: { track: async () => {} },
         console: {log() {}},
     }, "content.js");
 
