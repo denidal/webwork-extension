@@ -478,6 +478,8 @@
         const q = selector => shadow.querySelector(selector);
         const qAll = selector => Array.from(shadow.querySelectorAll(selector));
 
+        studyQuestionStats.mount(shadow);
+
         // Tab switching
         const tabButtons = qAll(".tab-btn");
         const tabPanels = qAll(".tab-panel");
@@ -806,6 +808,9 @@
         }
     }
 
+    studyQuestionStats.track(isQuestionFullyCorrect).catch(error => {
+        console.error("[WeBWorK Study] Could not record question time:", error);
+    });
     trackQuestionCompletion();
     trackLeaderboardQuestion(isQuestionFullyCorrect);
 

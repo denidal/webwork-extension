@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>WeBWorK Assistant</title>
     <link rel="stylesheet" href="popup.css" />
+    <link rel="stylesheet" href="study/timer.css">
     <!-- Optional: keep calculator styles separate to avoid class conflicts -->
     <link rel="stylesheet" href="calc.css" />
   </head>
@@ -21,6 +22,7 @@
       <button type="button" class="tab-btn active" data-tab="tab-preview">Preview</button>
       <button type="button" class="tab-btn" data-tab="tab-pdf">PDF</button>
       <button type="button" class="tab-btn" data-tab="tab-stats">Stats</button>
+      <button type="button" class="tab-btn" data-tab="tab-study">Study</button>
       <button type="button" class="tab-btn" data-tab="tab-calc">Calc</button>
       <button type="button" class="tab-btn" data-tab="tab-leaderboard">Leaderboard</button>
     </nav>
@@ -99,6 +101,31 @@
       </section>
     </div>
 
+
+    <!-- TAB 3: Study  -->
+    <div id="tab-study" class="tab-panel">
+      <h4>Study Timer</h4>
+
+      <div id="timer-display">00:00:00</div>
+
+      <div id="timer-controls">
+        <button id="timer-toggle">Start</button>
+        <button id="timer-reset">Reset</button>
+      </div>
+
+      <p id="timer-status">Ready to start</p>
+
+      <section class="card">
+        <div class="card-header">
+          <h4>Question Times</h4>
+          <button id="refreshStudyQuestions" type="button" class="btn-small">Refresh</button>
+        </div>
+        <p id="studyQuestionStatus" class="status" role="status">Loading question times…</p>
+        <div id="studyQuestionList" class="stats-list"></div>
+      </section>
+    </div>
+
+
     <!-- TAB 4: Calculator -->
     <section id="tab-leaderboard" class="tab-panel card">
       <form id="leaderboardJoin" hidden>
@@ -135,6 +162,8 @@
     <script src="calculator/calc-ui.js"></script>
     <script src="popup.js"></script>
     <script src="leaderboard/popup.js"></script>
+    <script src="study/timer.js"></script>
+    <script src="study/question-stats.js"></script>
   </body>
 </html>
   </body>

@@ -25,6 +25,7 @@
                 "katex.min.js",
                 "leaderboard/tracker.js",
                 "leaderboard/popup.js",
+                "study/question-stats.js",
                 "content.js",
                 "session/session-protection.js",
                 "calculator/calc-engine.js",
