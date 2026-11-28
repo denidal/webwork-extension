@@ -32,8 +32,10 @@ node --test "tests/*.test.cjs"
 ```
 
 The Python tests use a temporary SQLite database. The JavaScript tests mock
-Chrome and the backend to exercise the toolbar, docked panel, and activity
-tracker. The tests require no running server or signed-in WeBWorK browser.
+Chrome and the backend to exercise the leaderboard, live preview, calculator
+and graphing tools, answer protection, PDF downloads, and question statistics.
+They also test the practice-mode script's entry and exit behavior. These tests
+run without a server or a signed-in WeBWorK browser.
 
 ### Testing Approach
 

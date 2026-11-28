@@ -17,5 +17,5 @@ jobs:
           node-version: '24'
       - name: Run Python leaderboard tests
         run: python -B -m unittest discover -s tests -v
-      - name: Run extension leaderboard tests
+      - name: Run Chrome extension tests
         run: node --test "tests/*.test.cjs"
