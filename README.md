@@ -1,9 +1,6 @@
 # Webwork- Group <Your Group Number>
 
-*Write this README for a classmate who is not familiar with your project or your tech stack. Don't assume they know your tools, libraries, or terminology.*
-
 ## Source Code
-
 
 All of the project's source code is located in the extension folder. It is organized into four main sections: calculator, leaderboard, session, and the main extension files.
 
@@ -61,22 +58,47 @@ Open a question in a UBC WeBWorK assignment. Use the docked panel on the page,
 or click **WeBWorK Live Preview** in Chrome's extensions menu to open the
 toolbar popup.
 
-- **Preview and answer protection.** Type in an answer field to see a live math
-  preview. Use **Save answers now** to save a local snapshot and **Restore
-  manual snapshot** to bring those answers back for the same question.
-- **Calculator and graphing.** Open **Calc** in the toolbar popup or choose
-  **Calculator** on the page. The on-page **Graphing** and **3D** tools ask you
-  to confirm that your course allows Desmos before opening it.
-- **PDF and Stats.** Under **PDF**, choose a PDF and click **Extract & Download
-  PDF** to download the extracted practice questions. Under **Stats**, click
-  **Refresh** to see the recorded average attempts and time for questions.
-- **Study.** Open **Study** in the docked panel to start or reset the timer and
-  review your tracked attempts and completion times.
-- **Leaderboard.** Open **Leaderboard** in either panel, choose a unique
-  nickname, and click **Join**. After working on the assignment, click
-  **Refresh** to see focused work time, completed questions, and attempts for
-  the open assignment. Sharing starts after you join. To remove your
-  leaderboard profile and stats, select **Leave and delete stats**.
+## How to Use the Software
+
+Once the Chrome extension is installed and enabled, users can begin by navigating to their WeBWorK course and opening an assignment as they normally would. The extension integrates additional tools into the WeBWorK experience through a docked panel and a toolbar popup.
+
+### 1. Opening the Extension
+
+Click the extension's icon in the Chrome toolbar to access its popup interface. The extension also provides a docked panel within WeBWorK, allowing users to access tools without leaving their assignment page.
+
+### 2. Using the Calculators
+
+Users can access three integrated calculators:
+
+- **2D Graphing Calculator:** Plot and visualize mathematical functions in two dimensions.
+- **3D Graphing Calculator:** Visualize mathematical functions and surfaces in three dimensions.
+- **Scientific Calculator:** Perform scientific and mathematical calculations.
+
+Select the calculator you need and use it while working on your assignment.
+
+### 3. Saving and Restoring Answers
+
+While working on a WeBWorK assignment, users can manually save a snapshot of their current answers using the **Save Answers Now** button in the docked panel.
+
+If they later need to recover their work, they can select **Restore Manual Snapshot** to restore the previously saved answers.
+
+### 4. Viewing the Leaderboard
+
+Users can join the leaderboard through the extension's popup. Once enrolled, their activity on WeBWorK questions is tracked, including:
+
+- Time spent working on questions.
+- Number of submission attempts.
+- Questions completed correctly.
+
+The extension synchronizes this activity with the leaderboard server, allowing users to view assignment standings and compare their progress with other participants.
+
+### 5. Automatic Answer Preview
+
+As users enter answers into WeBWorK, the extension provides an automatic preview of their input. This helps users check how mathematical expressions are displayed before submitting their answers.
+
+### Summary
+
+The extension is designed to work alongside the existing WeBWorK interface. Users can continue completing assignments as they normally would while accessing additional tools for calculations, answer management, progress tracking, and answer previews.
 
 ## Testing
 
