@@ -4,7 +4,18 @@
 
 ## Source Code
 
-*Which folder contains all of the source code, and how is it organized? Explain it so that a classmate who is not familiar with your project or your tech stack can find their way around. The source code should be well documented.*
+
+All of the project's source code is located in the extension folder. It is organized into four main sections: calculator, leaderboard, session, and the main extension files.
+
+calculator/ contains the code for the three calculators integrated into the extension: the 3D graphing calculator, the 2D graphing calculator, and the scientific calculator. Each calculator is kept separate so that its functionality can be developed and maintained independently.
+
+leaderboard/ contains the code responsible for tracking and displaying leaderboard activity. It records information such as the time users spend working on questions, the number of attempts they make, and whether they complete questions correctly. It also manages leaderboard membership, retrieves assignment standings, and communicates with the backend server to synchronize activity data. Activity is temporarily stored locally and periodically uploaded to the server. This folder essentially handles the data collection and communication that power the leaderboard feature.
+
+session/ contains the code responsible for managing user sessions and saved answers. This includes functionality such as saving answer snapshots, restoring previously saved answers, and protecting users' work.
+
+Main extension files sit directly inside the extension folder. These files connect the different components and manage the overall extension functionality. For example, they handle the popup interface, the docked panel, and communication between the different features.
+
+We organized the project this way to reflect how the work was divided among the team while keeping the code modular. Each feature has its own dedicated folder, making it easier for developers to locate relevant files, work on individual components, and debug problems without unnecessarily affecting other parts of the extension. This structure also makes the project easier for new contributors to understand and maintain.
 
 ## Installation
 
