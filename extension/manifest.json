@@ -5,11 +5,13 @@
     "description": "Live mathematical previews and local answer protection for WeBWorK.",
     "permissions": [
         "storage",
-        "activeTab"
+        "activeTab",
+        "alarms"
     ],
     "host_permissions": [
         "https://webwork.elearning.ubc.ca/*",
-        "http://127.0.0.1:8000/*"
+        "http://127.0.0.1:8000/*",
+        "https://webwork-extension.onrender.com/*"
     ],
     "action": {
         "default_popup": "popup.html"
@@ -21,6 +23,7 @@
             ],
             "js": [
                 "katex.min.js",
+                "leaderboard/tracker.js",
                 "content.js",
                 "session/session-protection.js",
                 "calculator/calc-engine.js",
@@ -56,5 +59,8 @@
                 "https://webwork.elearning.ubc.ca/*"
             ]
         }
-    ]
+    ],
+    "background": {
+        "service_worker": "leaderboard/background.js"
+    }
 }

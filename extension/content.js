@@ -403,6 +403,7 @@
         Array.from(parsedDoc.body.childNodes).forEach(node => {
             dockBody.appendChild(node.cloneNode(true));
         });
+        dockBody.querySelectorAll("[data-toolbar-only]").forEach(node => node.remove());
         shadow.appendChild(dockBody);
 
         document.body.appendChild(host);
@@ -774,5 +775,6 @@
     }
 
     trackQuestionCompletion();
+    trackLeaderboardQuestion(isQuestionFullyCorrect);
 
 })();

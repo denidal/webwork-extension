@@ -38,3 +38,32 @@
 
 *What did each team member contribute to the project? The statement should be complete, and every student should write their own contributions.*
 
+
+## Assignment Leaderboard
+
+In the Chrome toolbar popup, open **Leaderboard**, choose a unique nickname,
+and select **Join**. Open a WeBWorK assignment or question, then select
+**Refresh** to see its standings. Nicknames are unique across the backend,
+regardless of capitalization. **Leave and delete stats** removes the nickname,
+all its leaderboard activity, and pending uploads from this browser.
+
+The leaderboard adds focused, visible question-page time across each assignment.
+It counts distinct questions marked fully correct by WeBWorK and counts
+Submit Answers and Check Answers submissions, including incorrect submissions.
+Preview Answers does not count. Tracking starts after joining. The standings
+sort by questions completed, then by fewer attempts and less time.
+
+The shared FastAPI server must include the leaderboard routes. The extension
+uses the existing Render backend by default. For local development, install
+the dependencies with `python -m pip install -r requirements.txt`, run
+`python -m uvicorn main:app`, and set `LEADERBOARD_API` in
+`extension/leaderboard/background.js` to
+`http://127.0.0.1:8000/leaderboard`. Load or reload the unpacked
+`extension` directory in Chrome. Use separate Chrome profiles to try two
+nicknames on the same board. Activity syncs about once a minute or when you
+refresh standings.
+
+The server stores leaderboard data in SQLite. Set `LEADERBOARD_DB_PATH` to
+a file on persistent storage when deploying. The leaderboard uses a
+browser-held membership token and hashed assignment and question identifiers.
+It sends no answers or WeBWorK login details.
