@@ -99,16 +99,27 @@
       </section>
     </div>
 
-    <!-- TAB 4: Calculator -->
+    <!-- TAB 4: Leaderboard -->
     <section id="tab-leaderboard" class="tab-panel card" data-toolbar-only>
       <form id="leaderboardJoin" hidden>
         <h4>Join the leaderboard</h4>
-        <p>Participants can see your username, focused work time, completed questions, and graded submissions for each assignment.</p>
+        <p>
+          Participants can see your username, focused work time, completed questions, and graded submissions for each
+          assignment.
+        </p>
         <label for="leaderboardUsername">Pick a nickname</label>
-        <input id="leaderboardUsername" name="username" type="text"
-          pattern="[A-Za-z0-9_]{3,20}" minlength="3" maxlength="20"
-          aria-describedby="leaderboardUsernameHint" required>
-        <p id="leaderboardUsernameHint" class="subtitle">3–20 letters, numbers, or underscores. Use a nickname you’re comfortable sharing.</p>
+        <input
+          id="leaderboardUsername"
+          name="username"
+          type="text"
+          pattern="[A-Za-z0-9_]{3,20}"
+          minlength="3"
+          maxlength="20"
+          aria-describedby="leaderboardUsernameHint"
+          required />
+        <p id="leaderboardUsernameHint" class="subtitle">
+          3–20 letters, numbers, or underscores. Use a nickname you’re comfortable sharing.
+        </p>
         <button type="submit">Join</button>
       </form>
       <div id="leaderboardControls" hidden>
@@ -119,14 +130,20 @@
       <p id="leaderboardStatus" role="status"></p>
       <table id="leaderboardStandings" hidden>
         <caption id="leaderboardAssignment"></caption>
-        <thead><tr>
-          <th scope="col">Rank</th><th scope="col">Username</th><th scope="col">Done</th>
-          <th scope="col">Attempts</th><th scope="col">Time</th>
-        </tr></thead>
+        <thead>
+          <tr>
+            <th scope="col">Rank</th>
+            <th scope="col">Username</th>
+            <th scope="col">Done</th>
+            <th scope="col">Attempts</th>
+            <th scope="col">Time</th>
+          </tr>
+        </thead>
         <tbody></tbody>
       </table>
     </section>
 
+    <!-- TAB 5: Calculator -->
     <div id="tab-calc" class="tab-panel">
       <div id="app"></div>
     </div>
@@ -135,7 +152,5 @@
     <script src="calculator/calc-ui.js"></script>
     <script src="popup.js"></script>
     <script src="leaderboard/popup.js"></script>
-  </body>
-</html>
   </body>
 </html>
