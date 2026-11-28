@@ -54,12 +54,6 @@ When you update the project files, click **Reload** on the extension's card at
 
 ## Usage
 
-Open a question in a UBC WeBWorK assignment. Use the docked panel on the page,
-or click **WeBWorK Live Preview** in Chrome's extensions menu to open the
-toolbar popup.
-
-## How to Use the Software
-
 Once the Chrome extension is installed and enabled, users can begin by navigating to their WeBWorK course and opening an assignment as they normally would. The extension integrates additional tools into the WeBWorK experience through a docked panel and a toolbar popup.
 
 ### 1. Opening the Extension
