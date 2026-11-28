@@ -19,11 +19,64 @@ We organized the project this way to reflect how the work was divided among the 
 
 ## Installation
 
-*How does someone who wasn't involved in building the project install and run it? Write the steps for a classmate who is not familiar with your project or your tech stack: name what needs to be installed and don't skip steps. (Consider using Docker.)*
+You'll need Google Chrome, access to the project files, and a UBC WeBWorK
+account. The extension uses the team's hosted backend on Render for features
+such as PDF extraction and the shared leaderboard. For normal use, the only
+software you need to install is Chrome.
+
+1. Open the group's GitHub repository while signed in. Select the branch your
+   group is using for the release, or ask a teammate for a copy of that branch.
+   On GitHub, click **Code → Download ZIP**.
+2. Extract the ZIP. Open the extracted project folder and find the
+   `extension` folder. It contains `manifest.json`.
+3. Open Google Chrome, type `chrome://extensions` into the address bar, and
+   press **Enter**.
+4. Turn on **Developer mode**, click **Load unpacked**, and select the
+   `extension` folder. Chrome will list it as **WeBWorK Live Preview**.
+5. Sign in to UBC WeBWorK and open an assignment question. Refresh the question
+   tab if it was already open. Click Chrome's puzzle-piece icon to find
+   **WeBWorK Live Preview** in the toolbar menu.
+
+When you update the project files, click **Reload** on the extension's card at
+`chrome://extensions`, then refresh the WeBWorK tab.
+
+### Optional local leaderboard testing
+
+1. Install Python 3.11. Open a terminal in the extracted project folder and run:
+
+   ```sh
+   python -m pip install -r requirements.txt
+   python -m uvicorn main:app
+   ```
+
+   Keep the terminal open while testing.
+2. In your project copy, open `extension/leaderboard/background.js` and set
+   `LEADERBOARD_API` to `"http://127.0.0.1:8000/leaderboard"`.
+3. Save the file, reload the extension, and refresh your WeBWorK question tab.
+   Open **Leaderboard** and join with a test nickname.
 
 ## Usage
 
-*After the software is installed, how does someone use it? Explain what they do and what to expect, for a classmate who is not familiar with your project or your tech stack.*
+Open a question in a UBC WeBWorK assignment. Use the docked panel on the page,
+or click **WeBWorK Live Preview** in Chrome's extensions menu to open the
+toolbar popup.
+
+- **Preview and answer protection.** Type in an answer field to see a live math
+  preview. Use **Save answers now** to save a local snapshot and **Restore
+  manual snapshot** to bring those answers back for the same question.
+- **Calculator and graphing.** Open **Calc** in the toolbar popup or choose
+  **Calculator** on the page. The on-page **Graphing** and **3D** tools ask you
+  to confirm that your course allows Desmos before opening it.
+- **PDF and Stats.** Under **PDF**, choose a PDF and click **Extract & Download
+  PDF** to download the extracted practice questions. Under **Stats**, click
+  **Refresh** to see the recorded average attempts and time for questions.
+- **Study.** Open **Study** in the docked panel to start or reset the timer and
+  review your tracked attempts and completion times.
+- **Leaderboard.** Open **Leaderboard** in either panel, choose a unique
+  nickname, and click **Join**. After working on the assignment, click
+  **Refresh** to see focused work time, completed questions, and attempts for
+  the open assignment. Sharing starts after you join. To remove your
+  leaderboard profile and stats, select **Leave and delete stats**.
 
 ## Testing
 
