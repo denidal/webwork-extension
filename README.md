@@ -179,7 +179,7 @@ The project contains 20 automated tests:
 
 These tests focus on individual components and their interactions with simulated environments. They help identify errors without requiring the full extension to be running in a browser.
 
-However, the automated tests do not verify the entire extension in a signed-in Chrome session or test the deployed Render service. They also do not test the backend's actual PDF generation process. For the PDF download test, a simulated server response is used to check how the extension handles a downloaded PDF.
+However, the automated tests do not verify the entire extension in a signed-in Chrome session or test the deployed Render service. They also do not test the backend's actual PDF generation process. For these test, we opted to manually test the feature by interacting it with like a typical user and examine for any bugs. For the PDF download test, a simulated server response is used to check how the extension handles a downloaded PDF.
 
 ### Code Coverage
 
