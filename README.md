@@ -27,38 +27,60 @@ We organized the project this way to reflect how the work was divided among the 
 
 ## Testing
 
-*How does someone run the tests automatically? What is and isn't tested? What is the code coverage for the project? Write this for a classmate who is not familiar with your project or your tech stack. The subsections below break this down.*
-
 ### Running the Tests
 
-GitHub Actions runs both test suites on pushes and pull requests. Open the
-**Actions** tab in the repository to see the results.
+GitHub Actions runs all 20 tests automatically when someone pushes commits or
+opens or updates a pull request. To see the results, open the repository's
+**Actions** tab and select **Automated tests**.
 
-To run both suites locally, install Python 3.11 and Node.js 24, then run these
-commands from the project root:
+To run the same tests on your computer, install Python 3.11 and Node.js 24.
+Open a terminal in the project folder and run these two commands separately:
 
 ```sh
 python -B -m unittest discover -s tests -v
 node --test "tests/*.test.cjs"
 ```
 
-The Python tests use a temporary SQLite database. The JavaScript tests mock
-Chrome and the backend to exercise the leaderboard, live preview, calculator
-and graphing tools, answer protection, PDF downloads, and question statistics.
-They also test the practice-mode script's entry and exit behavior. These tests
-run without a server or a signed-in WeBWorK browser.
+You can run the tests without opening Chrome, signing in to WeBWorK, or starting
+the backend.
 
 ### Testing Approach
 
-*What is tested, and what is not?*
+- **Six Python tests** use a temporary SQLite database to check leaderboard
+  enrollment, nickname uniqueness, assignment totals, ranking, duplicate
+  uploads, and deletion when a participant leaves.
+- **Fourteen JavaScript tests** simulate Chrome, WeBWorK pages, and backend
+  responses. They cover leaderboard enrollment and tracking, study question
+  statistics, live math previews, calculator and graphing controls, answer
+  backups and session expiry, PDF downloads, and practice-mode entry and exit.
+
+The automated suite does not verify the full extension in a signed-in Chrome
+session, the deployed Render service, or the backend's PDF generation. The PDF
+download test supplies a simulated server response and checks how the extension
+handles it.
 
 ### Code Coverage
 
-*How is code coverage determined, and what is the code coverage for the project? Report line coverage and branch coverage at a minimum.*
+Line coverage measures how many executable lines the tests ran. Branch coverage
+measures how many outcomes of decisions, such as the true and false sides of an
+`if` statement, the tests exercised. We measured Python coverage with Coverage.py
+and JavaScript coverage with Istanbul. The project totals combine the covered
+and total counts from both reports and exclude test files and the bundled KaTeX
+library.
+
+| Scope | Line coverage | Branch coverage |
+|---|---:|---:|
+| **Entire project** | **57.30%** (1,233 / 2,152) | **50.65%** (624 / 1,232) |
+| Chrome extension | 64.77% (1,193 / 1,842) | 52.53% (622 / 1,184) |
+| Python backend | 12.90% (40 / 310) | 4.17% (2 / 48) |
 
 ## Known Bugs
 
-*What are the known bugs? List and describe each one so that a classmate who is not familiar with your project can understand it.*
+- **Switching from a local leaderboard to Render can show “This leaderboard
+  membership has expired.”** Chrome keeps the membership from the local server,
+  and Render doesn't recognize it. After switching, select **Leave and delete
+  stats**, then **Join** again to register on Render. Stats already saved on the
+  local server stay there.
 
 ## Contributions Statement
 
