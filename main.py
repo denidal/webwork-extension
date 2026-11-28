@@ -10,10 +10,12 @@ from system.pdf_extractor.pdf_builder import build_pdf_with_visual
 from system.pdf_extractor.pdf_parser import extract_text, render_page_png
 from system.pdf_extractor.question_finder import find_questions
 
-# --- Question Statistics ---
+# --- Leaderboard and Question Statistics ---
+from system.leaderboard_api import router as leaderboard_router
 from system.statistics import StatisticsService
 
 app = FastAPI()
+app.include_router(leaderboard_router)
 stats_service = StatisticsService()
 
 app.add_middleware(

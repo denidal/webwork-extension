@@ -1,33 +1,69 @@
-# [WebWork Quality of Life Update] 
+# Webwork- Group <Your Group Number>
 
-**Team Name:** [Intentional Game Design]  
-**Team Members & Roles:**  
-- **Project Manager:** [Fergus Wang]  
-- **Designer:** [Victor Xie]  
-- **Developer:** [Deniz DALBASI]  
-- **Members:** [Chinmay Sharma, Kenn Wong]
+*Write this README for a classmate who is not familiar with your project or your tech stack. Don't assume they know your tools, libraries, or terminology.*
 
----
+## Source Code
 
-## Mission Statement
-Making lives more convenient. If it saves you a couple of seconds, we did our job.
+*Which folder contains all of the source code, and how is it organized? Explain it so that a classmate who is not familiar with your project or your tech stack can find their way around. The source code should be well documented.*
+
+## Installation
+
+*How does someone who wasn't involved in building the project install and run it? Write the steps for a classmate who is not familiar with your project or your tech stack: name what needs to be installed and don't skip steps. (Consider using Docker.)*
+
+## Usage
+
+*After the software is installed, how does someone use it? Explain what they do and what to expect, for a classmate who is not familiar with your project or your tech stack.*
+
+## Testing
+
+*How does someone run the tests automatically? What is and isn't tested? What is the code coverage for the project? Write this for a classmate who is not familiar with your project or your tech stack. The subsections below break this down.*
+
+### Running the Tests
+
+*How does someone run the tests automatically?*
+
+### Testing Approach
+
+*What is tested, and what is not?*
+
+### Code Coverage
+
+*How is code coverage determined, and what is the code coverage for the project? Report line coverage and branch coverage at a minimum.*
+
+## Known Bugs
+
+*What are the known bugs? List and describe each one so that a classmate who is not familiar with your project can understand it.*
+
+## Contributions Statement
+
+*What did each team member contribute to the project? The statement should be complete, and every student should write their own contributions.*
 
 
----
-## Problem
-Online platforms like WeBWorK are an important part of math courses, helping students practice and understand difficult concepts and test their understanding. However, WeBWorK's outdated user interface makes doing homework unappealing and not convenient. Students spend too much time dealing with strict syntax rules without seeing what they type, manually copying formulas into graphing calculators like Desmos, and clearing old answers just to practice a problem again. This missing functionality distracts students from actually learning the math.
+## Assignment Leaderboard
 
+In the Chrome toolbar popup, open **Leaderboard**, choose a unique nickname,
+and select **Join**. Open a WeBWorK assignment or question, then select
+**Refresh** to see its standings. Nicknames are unique across the backend,
+regardless of capitalization. **Leave and delete stats** removes the nickname,
+all its leaderboard activity, and pending uploads from this browser.
 
----
+The leaderboard adds focused, visible question-page time across each assignment.
+It counts distinct questions marked fully correct by WeBWorK and counts
+Submit Answers and Check Answers submissions, including incorrect submissions.
+Preview Answers does not count. Tracking starts after joining. The standings
+sort by questions completed, then by fewer attempts and less time.
 
-## Solution
-Our browser extension solves these issues by adding practical features directly into the WeBWorK interface. Crucially, it respects academic integrity by helping with visualization and practice without directly giving away answers:
-* **Live Equation Preview:** Shows students a real-time visual preview of their equations as they type, helping them catch syntax errors instantly.
-* **Graphing Integration:** Automatically translates equations as they type and displays interactive graphs right when students need them.
-* **One-Click Answer Reset:** Provides an easy shortcut to clear previous answers instantly, allowing students to re-test and practice problems repeatedly without manual hassle.
-* **Find Similar Questions:** Finds similar questions from the Textbook.
-* **Question timer & Analysis:** Checks how long you spent on each question and shows general strengths and weaknesses.
+The shared FastAPI server must include the leaderboard routes. The extension
+uses the existing Render backend by default. For local development, install
+the dependencies with `python -m pip install -r requirements.txt`, run
+`python -m uvicorn main:app`, and set `LEADERBOARD_API` in
+`extension/leaderboard/background.js` to
+`http://127.0.0.1:8000/leaderboard`. Load or reload the unpacked
+`extension` directory in Chrome. Use separate Chrome profiles to try two
+nicknames on the same board. Activity syncs about once a minute or when you
+refresh standings.
 
----
-![Project Logo](logo.png)
-
+The server stores leaderboard data in SQLite. Set `LEADERBOARD_DB_PATH` to
+a file on persistent storage when deploying. The leaderboard uses a
+browser-held membership token and hashed assignment and question identifiers.
+It sends no answers or WeBWorK login details.

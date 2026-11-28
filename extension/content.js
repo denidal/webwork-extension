@@ -403,6 +403,7 @@
         Array.from(parsedDoc.body.childNodes).forEach(node => {
             dockBody.appendChild(node.cloneNode(true));
         });
+        dockBody.querySelectorAll("[data-toolbar-only]").forEach(node => node.remove());
         shadow.appendChild(dockBody);
 
         document.body.appendChild(host);
@@ -501,6 +502,38 @@
             tabButtons.find(b => b.classList.contains("active"))?.dataset.tab ||
             tabPanels[0]?.id;
         if (defaultTab) selectTab(defaultTab);
+
+        // Manual answer snapshot buttons
+        const saveAnswersBtn = q("#saveAnswers");
+        const restoreAnswersBtn = q("#restoreAnswers");
+        const sessionStatus = q("#sessionStatus");
+
+        function sendDockedSessionCommand(action) {
+            document.dispatchEvent(
+                new CustomEvent("wwlp-session-command", {
+                    detail: { action }
+                })
+            );
+        }
+
+        saveAnswersBtn?.addEventListener("click", () => {
+            sendDockedSessionCommand("SAVE_ANSWERS_NOW");
+        });
+
+        restoreAnswersBtn?.addEventListener("click", () => {
+            sendDockedSessionCommand("RESTORE_ANSWERS");
+        });
+
+        chrome.storage.onChanged.addListener((changes, area) => {
+            if (
+                area === "local" &&
+                changes.wwlpProtectionStatus &&
+                sessionStatus
+            ) {
+                sessionStatus.textContent =
+                    changes.wwlpProtectionStatus.newValue?.message || "";
+            }
+        });
 
         // Toggle switches synced with chrome.storage.local
         const previewToggle = q("#enabled");
@@ -774,5 +807,6 @@
     }
 
     trackQuestionCompletion();
+    trackLeaderboardQuestion(isQuestionFullyCorrect);
 
 })();

@@ -649,6 +649,20 @@
     // POPUP MESSAGE LISTENER
     // ==========================================
 
+    // DOCKED PANEL MESSAGE LISTENER
+
+    document.addEventListener("wwlp-session-command", event => {
+        const action = event.detail?.action;
+
+        if (action === "SAVE_ANSWERS_NOW") {
+            saveManualSnapshot();
+        }
+
+        if (action === "RESTORE_ANSWERS") {
+            restoreManualSnapshot();
+        }
+    });
+
     chrome.runtime.onMessage.addListener(
         (message, sender, sendResponse) => {
             if (!message || !message.action) {

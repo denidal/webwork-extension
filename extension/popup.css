@@ -261,3 +261,42 @@ textarea {
 .badge-medium { background: #fef3c7; color: #b45309; }
 .badge-easy { background: #dcfce7; color: #15803d; }
 .badge-pending { background: #e2e8f0; color: #475569; }
+
+#tab-leaderboard input {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    margin: 4px 0;
+}
+
+#tab-leaderboard button {
+    margin-top: 8px;
+}
+
+#leaderboardStatus:empty {
+    display: none;
+}
+
+#leaderboardStandings {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+}
+
+#leaderboardStandings caption {
+    text-align: left;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+    padding: 8px 0;
+}
+
+#leaderboardStandings :is(th, td) {
+    text-align: left;
+    padding: 6px 3px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+#leaderboardStandings th[scope="row"] {
+    overflow-wrap: anywhere;
+    max-width: 85px;
+}
