@@ -41,8 +41,8 @@
 
 ## Assignment Leaderboard
 
-In the Chrome toolbar popup, open **Leaderboard**, choose a unique nickname,
-and select **Join**. Open a WeBWorK assignment or question, then select
+Open **Leaderboard** in the docked WeBWorK panel or the Chrome toolbar popup,
+choose a unique nickname, and select **Join**. Open a WeBWorK assignment or question, then select
 **Refresh** to see its standings. Nicknames are unique across the backend,
 regardless of capitalization. **Leave and delete stats** removes the nickname,
 all its leaderboard activity, and pending uploads from this browser.

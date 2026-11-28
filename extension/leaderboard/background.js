@@ -1,5 +1,5 @@
 // Change this URL to http://127.0.0.1:8000 when testing against local FastAPI.
-const LEADERBOARD_API = "http://127.0.0.1:8000/leaderboard";
+const LEADERBOARD_API = "https://webwork-extension.onrender.com/leaderboard";
 const MEMBER_KEY = "wwLeaderboardMember";
 const QUEUE_PREFIX = "wwLeaderboardPending:";
 const SYNC_ALARM = "wwLeaderboardSync";
@@ -60,6 +60,8 @@ async function syncActivity(current) {
 async function handle(message, sender) {
     const current = await member();
     const extensionPage = sender.url === chrome.runtime.getURL("popup.html");
+    const dockedPanel = sender.frameId === 0 &&
+        sender.url?.startsWith("https://webwork.elearning.ubc.ca/webwork2/");
     if (message.type === "leaderboard:activity") {
         const path = webworkPath(sender.url);
         if (!current || current.id !== message.memberId ||
@@ -88,8 +90,8 @@ async function handle(message, sender) {
         return;
     }
 
-    // The toolbar popup owns enrollment and standings. A page can only report its own activity.
-    if (!extensionPage) return;
+    // Only the toolbar popup and the top-level WeBWorK content script host leaderboard controls.
+    if (!extensionPage && !dockedPanel) return;
     if (message.type === "leaderboard:status") return current?.username ?? null;
     if (message.type === "leaderboard:join") {
         if (current) return current.username;
@@ -109,7 +111,7 @@ async function handle(message, sender) {
         await chrome.alarms.clear(SYNC_ALARM);
     }
     if (message.type === "leaderboard:standings" && current) {
-        const path = webworkPath(message.url);
+        const path = webworkPath(dockedPanel ? sender.url : message.url);
         if (!path) return null;
         await syncActivity(current);
         const assignment = await hashPath(path.slice(1, 3));
