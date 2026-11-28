@@ -20,7 +20,20 @@
 
 ### Running the Tests
 
-*How does someone run the tests automatically?*
+GitHub Actions runs both test suites on pushes and pull requests. Open the
+**Actions** tab in the repository to see the results.
+
+To run both suites locally, install Python 3.11 and Node.js 24, then run these
+commands from the project root:
+
+```sh
+python -B -m unittest discover -s tests -v
+node --test "tests/*.test.cjs"
+```
+
+The Python tests use a temporary SQLite database. The JavaScript tests mock
+Chrome and the backend to exercise the toolbar, docked panel, and activity
+tracker. The tests require no running server or signed-in WeBWorK browser.
 
 ### Testing Approach
 
