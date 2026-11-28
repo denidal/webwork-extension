@@ -687,6 +687,118 @@
             if (pdfExtractOutput) pdfExtractOutput.value = "";
             if (pdfExtractStatus) pdfExtractStatus.textContent = "No PDF selected.";
         });
+
+        // Docked panel leaderboard tab
+        const lbJoinForm = q("#leaderboardJoin");
+        const lbUsernameInput = q("#leaderboardUsername");
+        const lbControls = q("#leaderboardControls");
+        const lbMember = q("#leaderboardMember");
+        const lbRefreshBtn = q("#leaderboardRefresh");
+        const lbLeaveBtn = q("#leaderboardLeave");
+        const lbStatus = q("#leaderboardStatus");
+        const lbTable = q("#leaderboardStandings");
+        const lbCaption = q("#leaderboardAssignment");
+        const lbTbody = lbTable?.querySelector("tbody");
+
+        function sendLbMsg(payload) {
+            return new Promise((resolve, reject) => {
+                chrome.runtime.sendMessage(payload, resp => {
+                    if (chrome.runtime.lastError) {
+                        reject(new Error(chrome.runtime.lastError.message));
+                        return;
+                    }
+                    if (resp?.error) {
+                        reject(new Error(resp.error));
+                        return;
+                    }
+                    resolve(resp?.data);
+                });
+            });
+        }
+
+        function setLbStatus(text) {
+            if (lbStatus) lbStatus.textContent = text;
+        }
+
+        function renderLbStandings(data) {
+            if (!lbTable || !lbTbody) return;
+            lbTbody.innerHTML = "";
+            if (!data || !Array.isArray(data.rows) || !data.rows.length) {
+                lbTable.hidden = true;
+                setLbStatus("No standings recorded for this assignment yet.");
+                return;
+            }
+            if (lbCaption) {
+                lbCaption.textContent = data.assignment ? `Assignment: ${data.assignment}` : "Standings";
+            }
+            data.rows.forEach((row, i) => {
+                const tr = document.createElement("tr");
+                const mins = Math.round((row.milliseconds || 0) / 60000);
+                tr.innerHTML = `
+                    <td>${i + 1}</td>
+                    <td>${row.username}</td>
+                    <td>${row.completed ?? 0}</td>
+                    <td>${row.attempts ?? 0}</td>
+                    <td>${mins}m</td>
+                `;
+                lbTbody.appendChild(tr);
+            });
+            lbTable.hidden = false;
+        }
+
+        async function refreshDockedLeaderboard() {
+            if (!lbStatus) return;
+            setLbStatus("Loading leaderboard...");
+            if (lbTable) lbTable.hidden = true;
+            try {
+                const username = await sendLbMsg({ type: "leaderboard:status" });
+                const joined = Boolean(username);
+                if (lbJoinForm) lbJoinForm.hidden = joined;
+                if (lbControls) lbControls.hidden = !joined;
+                if (lbMember) lbMember.textContent = joined ? `Joined as ${username}` : "";
+                if (!joined) {
+                    setLbStatus("Pick a nickname above to join the leaderboard.");
+                    return;
+                }
+                const standings = await sendLbMsg({
+                    type: "leaderboard:standings",
+                    url: window.location.href
+                });
+                if (!standings) {
+                    setLbStatus("Open a WeBWorK assignment or question page to view standings.");
+                    return;
+                }
+                setLbStatus("");
+                renderLbStandings(standings);
+            } catch (err) {
+                setLbStatus(`Could not load leaderboard: ${err.message}`);
+            }
+        }
+
+        lbJoinForm?.addEventListener("submit", async e => {
+            e.preventDefault();
+            const username = lbUsernameInput?.value.trim();
+            if (!username) return;
+            try {
+                await sendLbMsg({ type: "leaderboard:join", username });
+                if (lbUsernameInput) lbUsernameInput.value = "";
+                await refreshDockedLeaderboard();
+            } catch (err) {
+                setLbStatus(`Join failed: ${err.message}`);
+            }
+        });
+
+        lbLeaveBtn?.addEventListener("click", async () => {
+            try {
+                await sendLbMsg({ type: "leaderboard:leave" });
+                await refreshDockedLeaderboard();
+            } catch (err) {
+                setLbStatus(`Leave failed: ${err.message}`);
+            }
+        });
+
+        lbRefreshBtn?.addEventListener("click", refreshDockedLeaderboard);
+        q('[data-tab="tab-leaderboard"]')?.addEventListener("click", refreshDockedLeaderboard);
     }
 
     mountFullPopupPane();
@@ -753,6 +865,64 @@
         }
 
         return false;
+    }
+    const MEMBER_STORAGE_KEY = "wwLeaderboardMember";
+    const SESSION_STORAGE_PREFIX = "wwLeaderboardSession:";
+
+    function getOrCreateQuestionSession(pathKey) {
+        const key = SESSION_STORAGE_PREFIX + pathKey;
+        let session = sessionStorage.getItem(key);
+        if (!session) {
+            session = crypto.randomUUID();
+            sessionStorage.setItem(key, session);
+        }
+        return session;
+    }
+
+    async function trackLeaderboardQuestion(checkCompleted) {
+        const parts = window.location.pathname.split("/").filter(Boolean);
+        // Expect /webwork2/<course>/<set>/<problem>
+        if (
+            window.location.origin !== "https://webwork.elearning.ubc.ca" ||
+            parts[0] !== "webwork2" ||
+            parts.length < 4 ||
+            !/^\d+$/.test(parts[3])
+        ) {
+            return;
+        }
+
+        const stored = await chrome.storage.local.get(MEMBER_STORAGE_KEY);
+        const currentMember = stored[MEMBER_STORAGE_KEY];
+        if (!currentMember?.id) return;
+
+        const pathKey = parts.slice(0, 4).join("/");
+        const session = getOrCreateQuestionSession(pathKey);
+        const startKey = `wwlp_lb_start_${session}`;
+
+        let startedAt = Number(sessionStorage.getItem(startKey));
+        if (!startedAt) {
+            startedAt = Date.now();
+            sessionStorage.setItem(startKey, String(startedAt));
+        }
+
+        const { attempts } = getWeBWorKMetadata();
+        const milliseconds = Math.max(0, Math.min(2147483647, Date.now() - startedAt));
+        const completed = Boolean(checkCompleted?.());
+
+        chrome.runtime.sendMessage(
+            {
+                type: "leaderboard:activity",
+                memberId: currentMember.id,
+                session,
+                milliseconds,
+                attempts,
+                completed
+            },
+            () => {
+                // Ignore runtime.lastError if the background worker is restarting
+                void chrome.runtime.lastError;
+            }
+        );
     }
 
     async function trackQuestionCompletion() {
