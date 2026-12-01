@@ -5,6 +5,7 @@ const QUEUE_PREFIX = "wwLeaderboardPending:";
 const SYNC_ALARM = "wwLeaderboardSync";
 let pendingOperation = Promise.resolve();
 
+
 function serialized(operation) {
     const result = pendingOperation.then(operation);
     pendingOperation = result.catch(() => {});
