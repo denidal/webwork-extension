@@ -492,7 +492,9 @@
         const q = selector => shadow.querySelector(selector);
         const qAll = selector => Array.from(shadow.querySelectorAll(selector));
 
-        studyQuestionStats.mount(shadow);
+        if (typeof studyQuestionStats !== "undefined") {
+            studyQuestionStats.mount(shadow);
+        }
 
         // Tab switching
         const tabButtons = qAll(".tab-btn");
@@ -503,7 +505,9 @@
                 btn.classList.toggle("active", btn.dataset.tab === tabId);
             });
             tabPanels.forEach(panel => {
-                panel.classList.toggle("active", panel.id === tabId);
+                const active = panel.id === tabId;
+                panel.classList.toggle("active", active);
+                panel.style.display = active ? "block" : "none";
             });
         }
 
@@ -517,7 +521,10 @@
             tabButtons.find(b => b.classList.contains("active"))?.dataset.tab ||
             tabPanels[0]?.id;
         if (defaultTab) selectTab(defaultTab);
-        mountLeaderboard(shadow);
+
+        if (typeof mountLeaderboard === "function") {
+            mountLeaderboard(shadow);
+        }
 
         // Manual answer snapshot buttons
         const saveAnswersBtn = q("#saveAnswers");
@@ -540,24 +547,19 @@
             sendDockedSessionCommand("RESTORE_ANSWERS");
         });
 
-        chrome.storage.onChanged.addListener((changes, area) => {
-            if (
-                area === "local" &&
-                changes.wwlpProtectionStatus &&
-                sessionStatus
-            ) {
-                sessionStatus.textContent =
-                    changes.wwlpProtectionStatus.newValue?.message || "";
-            }
-        });
-
-        // Toggle switches synced with chrome.storage.local
+        // Toggle switches & storage sync with extension popup
         const previewToggle = q("#enabled");
         const protectionToggle = q("#protectionEnabled");
         const panelToggle = q("#floatingPanelEnabled");
 
         chrome.storage.local.get(
-            ["previewEnabled", "protectionEnabled", "floatingPanelEnabled"],
+            [
+                "previewEnabled",
+                "protectionEnabled",
+                "floatingPanelEnabled",
+                "wwlpProtectionStatus",
+                "pinnedHomework"
+            ],
             result => {
                 if (previewToggle) {
                     previewToggle.checked =
@@ -573,6 +575,10 @@
                         : result.floatingPanelEnabled;
                 if (panelToggle) panelToggle.checked = paneVisible;
                 onVisibilityChange(paneVisible);
+
+                if (sessionStatus && result.wwlpProtectionStatus?.message) {
+                    sessionStatus.textContent = result.wwlpProtectionStatus.message;
+                }
             }
         );
 
@@ -590,66 +596,75 @@
 
         chrome.storage.onChanged.addListener((changes, area) => {
             if (area !== "local") return;
+
+            if (changes.previewEnabled && previewToggle) {
+                previewToggle.checked = changes.previewEnabled.newValue !== false;
+            }
+            if (changes.protectionEnabled && protectionToggle) {
+                protectionToggle.checked = changes.protectionEnabled.newValue !== false;
+            }
             if (changes.floatingPanelEnabled) {
                 const visible = changes.floatingPanelEnabled.newValue !== false;
                 if (panelToggle) panelToggle.checked = visible;
                 onVisibilityChange(visible);
             }
+            if (changes.wwlpProtectionStatus && sessionStatus) {
+                sessionStatus.textContent =
+                    changes.wwlpProtectionStatus.newValue?.message || "";
+            }
         });
 
-        // Stats tab loader (grouped by homework + persistent top assignment selector)
+        // Stats tab loader (grouped by homework + filtered by selected assignment)
         const refreshStatsBtn = q("#refreshStatsBtn");
         const statsStatus = q("#statsStatus");
         const statsList = q("#statsList");
         const statsCard = statsList?.closest(".card") || statsList?.parentElement;
 
-        let topHomework = "";
+        let selectedHomework = "";
         let latestHomeworks = [];
         let latestTotalQuestions = 0;
-        let topHwSelect = null;
+        let hwSelect = null;
 
-        function ensureTopHomeworkSelector() {
+        function ensureHomeworkSelector() {
             if (!statsCard || !statsList) return null;
-            if (topHwSelect) return topHwSelect;
+            if (hwSelect) return hwSelect;
 
             const bar = document.createElement("div");
-            bar.style.cssText =
-                "display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0;";
+            bar.className = "ww-stats-filter-bar";
 
             const label = document.createElement("label");
-            label.textContent = "Show first:";
-            label.style.cssText = "font-size:12px;font-weight:600;color:#334155;";
+            label.textContent = "Assignment";
+            label.className = "ww-stats-filter-label";
 
             const select = document.createElement("select");
-            select.style.cssText =
-                "flex:1;max-width:210px;padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px;background:#ffffff;color:#0f172a;font-size:12px;";
+            select.className = "ww-stats-filter-select";
 
             select.addEventListener("change", () => {
-                topHomework = select.value;
-                chrome.storage.local.set({ pinnedHomework: topHomework });
+                selectedHomework = select.value;
+                chrome.storage.local.set({ pinnedHomework: selectedHomework });
                 renderHomeworkGroups();
             });
 
             bar.append(label, select);
             statsCard.insertBefore(bar, statsList);
-            topHwSelect = select;
-            return topHwSelect;
+            hwSelect = select;
+            return hwSelect;
         }
 
-        function syncTopHomeworkOptions(homeworks) {
-            const select = ensureTopHomeworkSelector();
+        function syncHomeworkOptions(homeworks) {
+            const select = ensureHomeworkSelector();
             if (!select) return;
 
             const names = homeworks.map(g => g.homework);
-            if (topHomework && !names.includes(topHomework)) {
-                topHomework = "";
+            if (selectedHomework && !names.includes(selectedHomework)) {
+                selectedHomework = "";
             }
 
             select.innerHTML = "";
-            const defaultOpt = document.createElement("option");
-            defaultOpt.value = "";
-            defaultOpt.textContent = "Default order";
-            select.appendChild(defaultOpt);
+            const allOpt = document.createElement("option");
+            allOpt.value = "";
+            allOpt.textContent = "All assignments";
+            select.appendChild(allOpt);
 
             names.forEach(name => {
                 const opt = document.createElement("option");
@@ -658,14 +673,7 @@
                 select.appendChild(opt);
             });
 
-            select.value = topHomework;
-        }
-
-        function orderHomeworksWithPinnedTop(homeworks) {
-            if (!topHomework) return [...homeworks];
-            const pinned = homeworks.filter(g => g.homework === topHomework);
-            const rest = homeworks.filter(g => g.homework !== topHomework);
-            return [...pinned, ...rest];
+            select.value = selectedHomework;
         }
 
         function renderHomeworkGroups() {
@@ -677,43 +685,60 @@
                 return;
             }
 
-            syncTopHomeworkOptions(latestHomeworks);
-            const ordered = orderHomeworksWithPinnedTop(latestHomeworks);
+            syncHomeworkOptions(latestHomeworks);
 
-            statsStatus.textContent =
-                `Showing ${latestTotalQuestions} question(s) across ${ordered.length} homework(s):`;
+            const visibleGroups = selectedHomework
+                ? latestHomeworks.filter(g => g.homework === selectedHomework)
+                : [...latestHomeworks];
 
-            ordered.forEach(group => {
+            const visibleQuestionCount = visibleGroups.reduce(
+                (sum, g) => sum + (Array.isArray(g.questions) ? g.questions.length : Number(g.question_count || 0)),
+                0
+            );
+
+            statsStatus.textContent = selectedHomework
+                ? `${selectedHomework}: ${visibleQuestionCount} question(s)`
+                : `Showing ${visibleQuestionCount} question(s) across ${visibleGroups.length} assignment(s)`;
+
+            visibleGroups.forEach(group => {
                 const section = document.createElement("div");
-                section.className = "hw-group";
+                section.className = "ww-hw-card";
 
                 const header = document.createElement("div");
-                header.className = "hw-group-header";
+                header.className = "ww-hw-header";
                 header.innerHTML = `
-                    <div>
-                        <strong>${group.homework}</strong>
-                        <div class="stat-meta">
-                            ${group.question_count} question(s) · Avg attempts: ${Number(group.avg_attempts).toFixed(1)} · Avg time: ${Math.round(Number(group.avg_time))}s
-                        </div>
+                    <div class="ww-hw-title-row">
+                        <span class="ww-hw-name">${group.homework}</span>
+                        <span class="ww-hw-count">${group.question_count}Q</span>
+                    </div>
+                    <div class="ww-hw-metrics">
+                        <span>Avg ${Number(group.avg_attempts).toFixed(1)} tries</span>
+                        <span>·</span>
+                        <span>${Math.round(Number(group.avg_time))}s avg</span>
                     </div>
                 `;
                 section.appendChild(header);
 
+                const qWrap = document.createElement("div");
+                qWrap.className = "ww-hw-questions";
+
                 (group.questions || []).forEach(itemData => {
+                    const diff = String(itemData.difficulty || "pending").toLowerCase();
                     const row = document.createElement("div");
-                    row.className = "stat-item";
+                    row.className = "ww-q-row";
                     row.innerHTML = `
-                        <div>
-                            <strong>${itemData.question_id}</strong>
-                            <div class="stat-meta">
-                                Avg attempts: ${Number(itemData.avg_attempts).toFixed(1)} · Avg time: ${Math.round(Number(itemData.avg_time))}s · Users: ${itemData.correct_users}
+                        <div class="ww-q-main">
+                            <div class="ww-q-title">${itemData.question_id}</div>
+                            <div class="ww-q-sub">
+                                ${Number(itemData.avg_attempts).toFixed(1)} tries · ${Math.round(Number(itemData.avg_time))}s · ${itemData.correct_users} users
                             </div>
                         </div>
-                        <span class="badge badge-${itemData.difficulty}">${itemData.difficulty}</span>
+                        <span class="badge badge-${diff}">${diff}</span>
                     `;
-                    section.appendChild(row);
+                    qWrap.appendChild(row);
                 });
 
+                section.appendChild(qWrap);
                 statsList.appendChild(section);
             });
         }
@@ -770,15 +795,15 @@
         }
 
         chrome.storage.local.get({ pinnedHomework: "" }, res => {
-            topHomework = res.pinnedHomework || "";
-            if (topHwSelect) topHwSelect.value = topHomework;
+            selectedHomework = res.pinnedHomework || "";
+            if (hwSelect) hwSelect.value = selectedHomework;
             renderHomeworkGroups();
         });
 
         chrome.storage.onChanged.addListener((changes, area) => {
             if (area === "local" && changes.pinnedHomework) {
-                topHomework = changes.pinnedHomework.newValue || "";
-                if (topHwSelect) topHwSelect.value = topHomework;
+                selectedHomework = changes.pinnedHomework.newValue || "";
+                if (hwSelect) hwSelect.value = selectedHomework;
                 renderHomeworkGroups();
             }
         });
@@ -787,75 +812,137 @@
         q('[data-tab="tab-stats"]')?.addEventListener("click", loadStats);
         loadStats();
 
-       
-
-        refreshStatsBtn?.addEventListener("click", loadStats);
-        q('[data-tab="tab-stats"]')?.addEventListener("click", loadStats);
-        loadStats();
-
         // PDF extractor handler
         const pdfFileInput = q("#pdfFileInput");
+        const pdfFileName = q("#pdfFileName");
+        const pdfFileMeta = q("#pdfFileMeta");
+        const pdfPageBadge = q("#pdfPageBadge");
         const extractPdfBtn = q("#extractPdfBtn");
         const clearPdfBtn = q("#clearPdfBtn");
         const pdfExtractStatus = q("#pdfExtractStatus");
+        const pdfExtractStatusText = q("#pdfExtractStatusText");
+        const pdfResultCard = q("#pdfResultCard");
+        const pdfOutputFile = q("#pdfOutputFile");
+        const pdfOutputSize = q("#pdfOutputSize");
         const pdfExtractOutput = q("#pdfExtractOutput");
+
+        function setDockedPdfStatus(state, message) {
+            if (pdfExtractStatus) pdfExtractStatus.dataset.state = state;
+            if (pdfExtractStatusText) {
+                pdfExtractStatusText.textContent = message;
+            } else if (pdfExtractStatus) {
+                pdfExtractStatus.textContent = message;
+            }
+        }
+
+        function formatDockedPdfSize(bytes) {
+            if (!Number.isFinite(bytes)) return "—";
+            return bytes >= 1024 * 1024
+                ? `${(bytes / (1024 * 1024)).toFixed(2)} MB`
+                : `${(bytes / 1024).toFixed(1)} KB`;
+        }
 
         pdfFileInput?.addEventListener("change", () => {
             const file = pdfFileInput.files?.[0];
-            if (pdfExtractStatus) {
-                pdfExtractStatus.textContent = file
-                    ? `Selected: ${file.name}`
-                    : "No PDF selected.";
+            if (pdfPageBadge) pdfPageBadge.hidden = true;
+            if (!file) {
+                if (pdfFileName) pdfFileName.textContent = "Choose a PDF file";
+                if (pdfFileMeta) pdfFileMeta.textContent = "No PDF selected yet";
+                setDockedPdfStatus("info", "No PDF selected yet.");
+                return;
             }
+            if (pdfFileName) pdfFileName.textContent = file.name;
+            if (pdfFileMeta) pdfFileMeta.textContent = `Ready · ${formatDockedPdfSize(file.size)}`;
+            setDockedPdfStatus("info", `Selected "${file.name}". Click Extract & Download.`);
         });
 
         extractPdfBtn?.addEventListener("click", async () => {
             const file = pdfFileInput?.files?.[0];
             if (!file) {
-                if (pdfExtractStatus) {
-                    pdfExtractStatus.textContent = "Please choose a PDF file first.";
-                }
+                setDockedPdfStatus("error", "Please choose a PDF file first.");
                 return;
             }
-            if (pdfExtractStatus) {
-                pdfExtractStatus.textContent = "Generating practice_questions.pdf...";
-            }
+            setDockedPdfStatus("info", `Scanning "${file.name}" for practice questions...`);
             if (extractPdfBtn) extractPdfBtn.disabled = true;
+            if (clearPdfBtn) clearPdfBtn.disabled = true;
             try {
                 const formData = new FormData();
                 formData.append("file", file);
                 const r = await fetch(PDF_URL, { method: "POST", body: formData });
                 if (!r.ok) throw new Error(`Server returned ${r.status}`);
+
+                const foundCount = Number(r.headers.get("X-Questions-Found") ?? "-1");
+                const filename =
+                    foundCount === 0
+                        ? "practice_questions_none_found.pdf"
+                        : "practice_questions.pdf";
+
                 const blob = await r.blob();
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement("a");
                 a.href = url;
-                a.download = "practice_questions.pdf";
+                a.download = filename;
                 shadow.appendChild(a);
                 a.click();
                 a.remove();
                 URL.revokeObjectURL(url);
-                if (pdfExtractStatus) {
-                    pdfExtractStatus.textContent = "Done! Downloaded practice_questions.pdf.";
+
+                if (pdfPageBadge) {
+                    pdfPageBadge.hidden = false;
+                    pdfPageBadge.textContent =
+                        foundCount > 0 ? `${foundCount} page(s)` : "0 matches";
                 }
-                if (pdfExtractOutput) {
-                    pdfExtractOutput.value =
-                        `Generated practice_questions.pdf from "${file.name}" (${(blob.size / 1024).toFixed(1)} KB).`;
+
+                if (pdfResultCard) pdfResultCard.hidden = false;
+                if (pdfOutputFile) pdfOutputFile.textContent = filename;
+                if (pdfOutputSize) pdfOutputSize.textContent = formatDockedPdfSize(blob.size);
+
+                if (foundCount === 0) {
+                    setDockedPdfStatus(
+                        "empty",
+                        `Nothing was found in "${file.name}". Downloaded ${filename}.`
+                    );
+                    if (pdfExtractOutput) {
+                        pdfExtractOutput.textContent =
+                            "No practice questions matched in the PDF. A summary PDF was downloaded instead.";
+                    }
+                } else if (foundCount > 0) {
+                    setDockedPdfStatus(
+                        "success",
+                        `Found questions on ${foundCount} page(s). Downloaded ${filename}.`
+                    );
+                    if (pdfExtractOutput) {
+                        pdfExtractOutput.textContent =
+                            `Extracted ${foundCount} matching page(s) from "${file.name}" into ${filename}.`;
+                    }
+                } else {
+                    setDockedPdfStatus("success", `Done! Downloaded ${filename}.`);
+                    if (pdfExtractOutput) {
+                        pdfExtractOutput.textContent =
+                            `Generated ${filename} from "${file.name}".`;
+                    }
                 }
             } catch (err) {
-                if (pdfExtractStatus) {
-                    pdfExtractStatus.textContent =
-                        `Extraction failed: ${err.message}. Check that the Render backend is awake and reachable.`;
-                }
+                setDockedPdfStatus(
+                    "error",
+                    `Extraction failed: ${err.message}. Check that the backend is awake and reachable.`
+                );
             } finally {
                 if (extractPdfBtn) extractPdfBtn.disabled = false;
+                if (clearPdfBtn) clearPdfBtn.disabled = false;
             }
         });
 
         clearPdfBtn?.addEventListener("click", () => {
             if (pdfFileInput) pdfFileInput.value = "";
-            if (pdfExtractOutput) pdfExtractOutput.value = "";
-            if (pdfExtractStatus) pdfExtractStatus.textContent = "No PDF selected.";
+            if (pdfFileName) pdfFileName.textContent = "Choose a PDF file";
+            if (pdfFileMeta) pdfFileMeta.textContent = "No PDF selected yet";
+            if (pdfPageBadge) pdfPageBadge.hidden = true;
+            if (pdfResultCard) pdfResultCard.hidden = true;
+            if (pdfOutputFile) pdfOutputFile.textContent = "—";
+            if (pdfOutputSize) pdfOutputSize.textContent = "—";
+            if (pdfExtractOutput) pdfExtractOutput.textContent = "";
+            setDockedPdfStatus("info", "No PDF selected yet.");
         });
     }
 

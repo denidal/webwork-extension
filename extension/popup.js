@@ -50,8 +50,8 @@ function initCalculator() {
 // ==========================================
 
 function setupTabs() {
-    const buttons = document.querySelectorAll(".tab-btn");
-    const panels = document.querySelectorAll(".tab-panel");
+    const buttons = $$(".tab-btn");
+    const panels = $$(".tab-panel");
 
     if (!buttons.length || !panels.length) return;
 
@@ -80,7 +80,7 @@ function setupTabs() {
     });
 
     const defaultTab =
-        document.querySelector(".tab-btn.active")?.dataset.tab ||
+        uiRoot.querySelector(".tab-btn.active")?.dataset.tab ||
         panels[0].id;
     selectTab(defaultTab);
 }
@@ -91,38 +91,61 @@ setupTabs();
 // PDF EXTRACTOR (FASTAPI /extract-questions)
 // ==========================================
 
-const pdfFileInput = document.getElementById("pdfFileInput");
-const extractPdfBtn = document.getElementById("extractPdfBtn");
-const clearPdfBtn = document.getElementById("clearPdfBtn");
-const pdfExtractStatus = document.getElementById("pdfExtractStatus");
-const pdfExtractOutput = document.getElementById("pdfExtractOutput");
+const pdfFileInput = $("pdfFileInput");
+const pdfFileName = $("pdfFileName");
+const pdfFileMeta = $("pdfFileMeta");
+const pdfPageBadge = $("pdfPageBadge");
+const extractPdfBtn = $("extractPdfBtn");
+const clearPdfBtn = $("clearPdfBtn");
+const pdfExtractStatus = $("pdfExtractStatus");
+const pdfExtractStatusText = $("pdfExtractStatusText");
+const pdfResultCard = $("pdfResultCard");
+const pdfOutputFile = $("pdfOutputFile");
+const pdfOutputSize = $("pdfOutputSize");
+const pdfExtractOutput = $("pdfExtractOutput");
 
 const PDF_API_URL = `${API_BASE_URL}/extract-questions`;
 
+function setPdfStatus(state, message) {
+    if (pdfExtractStatus) pdfExtractStatus.dataset.state = state;
+    if (pdfExtractStatusText) {
+        pdfExtractStatusText.textContent = message;
+    } else if (pdfExtractStatus) {
+        pdfExtractStatus.textContent = message;
+    }
+}
+
+function formatPdfSize(bytes) {
+    if (!Number.isFinite(bytes)) return "—";
+    return bytes >= 1024 * 1024
+        ? `${(bytes / (1024 * 1024)).toFixed(2)} MB`
+        : `${(bytes / 1024).toFixed(1)} KB`;
+}
+
 pdfFileInput?.addEventListener("change", () => {
     const file = pdfFileInput.files?.[0];
-    if (pdfExtractStatus) {
-        pdfExtractStatus.textContent = file
-            ? `Selected: ${file.name}`
-            : "No PDF selected.";
+    if (pdfPageBadge) pdfPageBadge.hidden = true;
+    if (!file) {
+        if (pdfFileName) pdfFileName.textContent = "Choose a PDF file";
+        if (pdfFileMeta) pdfFileMeta.textContent = "PDF files up to textbook size";
+        setPdfStatus("info", "No PDF selected yet.");
+        return;
     }
+    if (pdfFileName) pdfFileName.textContent = file.name;
+    if (pdfFileMeta) pdfFileMeta.textContent = `Ready · ${formatPdfSize(file.size)}`;
+    setPdfStatus("info", `Selected "${file.name}". Click Extract & Download PDF.`);
 });
 
 extractPdfBtn?.addEventListener("click", async () => {
     const file = pdfFileInput?.files?.[0];
     if (!file) {
-        if (pdfExtractStatus) {
-            pdfExtractStatus.textContent = "Please choose a PDF file first.";
-        }
+        setPdfStatus("error", "Please choose a PDF file first.");
         return;
     }
 
-    if (pdfExtractStatus) {
-        pdfExtractStatus.textContent = "Generating practice_questions.pdf...";
-    }
-    if (extractPdfBtn) {
-        extractPdfBtn.disabled = true;
-    }
+    setPdfStatus("info", `Scanning "${file.name}" for practice questions...`);
+    if (extractPdfBtn) extractPdfBtn.disabled = true;
+    if (clearPdfBtn) clearPdfBtn.disabled = true;
 
     try {
         const formData = new FormData();
@@ -137,50 +160,88 @@ extractPdfBtn?.addEventListener("click", async () => {
             throw new Error(`Server returned ${res.status}`);
         }
 
+        const foundCount = Number(res.headers.get("X-Questions-Found") ?? "-1");
+        const filename =
+            foundCount === 0
+                ? "practice_questions_none_found.pdf"
+                : "practice_questions.pdf";
+
         const pdfBlob = await res.blob();
         const downloadUrl = URL.createObjectURL(pdfBlob);
 
         const link = document.createElement("a");
         link.href = downloadUrl;
-        link.download = "practice_questions.pdf";
+        link.download = filename;
         document.body.appendChild(link);
         link.click();
         link.remove();
         URL.revokeObjectURL(downloadUrl);
 
-        if (pdfExtractStatus) {
-            pdfExtractStatus.textContent = "Done! Downloaded practice_questions.pdf.";
+        if (pdfPageBadge) {
+            pdfPageBadge.hidden = false;
+            pdfPageBadge.textContent =
+                foundCount > 0 ? `${foundCount} page(s)` : "0 matches";
         }
-        if (pdfExtractOutput) {
-            pdfExtractOutput.value =
-                `Generated practice_questions.pdf from "${file.name}" (${(pdfBlob.size / 1024).toFixed(1)} KB).`;
+
+        if (pdfResultCard) pdfResultCard.hidden = false;
+        if (pdfOutputFile) pdfOutputFile.textContent = filename;
+        if (pdfOutputSize) pdfOutputSize.textContent = formatPdfSize(pdfBlob.size);
+
+        if (foundCount === 0) {
+            setPdfStatus(
+                "empty",
+                `Nothing was found in "${file.name}". Downloaded ${filename}.`
+            );
+            if (pdfExtractOutput) {
+                pdfExtractOutput.textContent =
+                    "No practice questions matched in the PDF. A summary PDF was downloaded instead.";
+            }
+        } else if (foundCount > 0) {
+            setPdfStatus(
+                "success",
+                `Found questions on ${foundCount} page(s). Downloaded ${filename}.`
+            );
+            if (pdfExtractOutput) {
+                pdfExtractOutput.textContent =
+                    `Extracted ${foundCount} matching page(s) from "${file.name}" into ${filename}.`;
+            }
+        } else {
+            setPdfStatus("success", `Done! Downloaded ${filename}.`);
+            if (pdfExtractOutput) {
+                pdfExtractOutput.textContent =
+                    `Generated ${filename} from "${file.name}".`;
+            }
         }
     } catch (err) {
-        if (pdfExtractStatus) {
-            pdfExtractStatus.textContent =
-                `Extraction failed: ${err.message}. Check that the Render backend is awake and reachable.`;
-        }
+        setPdfStatus(
+            "error",
+            `Extraction failed: ${err.message}. Check that the backend is awake and reachable.`
+        );
     } finally {
-        if (extractPdfBtn) {
-            extractPdfBtn.disabled = false;
-        }
+        if (extractPdfBtn) extractPdfBtn.disabled = false;
+        if (clearPdfBtn) clearPdfBtn.disabled = false;
     }
 });
 
 clearPdfBtn?.addEventListener("click", () => {
     if (pdfFileInput) pdfFileInput.value = "";
-    if (pdfExtractOutput) pdfExtractOutput.value = "";
-    if (pdfExtractStatus) pdfExtractStatus.textContent = "No PDF selected.";
+    if (pdfFileName) pdfFileName.textContent = "Choose a PDF file";
+    if (pdfFileMeta) pdfFileMeta.textContent = "PDF files up to textbook size";
+    if (pdfPageBadge) pdfPageBadge.hidden = true;
+    if (pdfResultCard) pdfResultCard.hidden = true;
+    if (pdfOutputFile) pdfOutputFile.textContent = "—";
+    if (pdfOutputSize) pdfOutputSize.textContent = "—";
+    if (pdfExtractOutput) pdfExtractOutput.textContent = "";
+    setPdfStatus("info", "No PDF selected yet.");
 });
 
 // ==========================================
 // QUESTION STATISTICS
 // ==========================================
 
-const refreshStatsBtn = document.getElementById("refreshStatsBtn");
-const statsStatus = document.getElementById("statsStatus");
-const statsList = document.getElementById("statsList");
-
+const refreshStatsBtn = $("refreshStatsBtn");
+const statsStatus = $("statsStatus");
+const statsList = $("statsList");
 const STATS_API_URL = `${API_BASE_URL}/statistics`;
 
 let popupPinnedHomework = "";
@@ -194,16 +255,14 @@ function ensurePopupHomeworkSelector() {
     if (popupHwSelect) return popupHwSelect;
 
     const bar = document.createElement("div");
-    bar.style.cssText =
-        "display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0;";
+    bar.className = "ww-stats-filter-bar";
 
     const label = document.createElement("label");
-    label.textContent = "Show first:";
-    label.style.cssText = "font-size:12px;font-weight:600;color:#334155;";
+    label.textContent = "Assignment";
+    label.className = "ww-stats-filter-label";
 
     const select = document.createElement("select");
-    select.style.cssText =
-        "flex:1;max-width:210px;padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px;background:#ffffff;color:#0f172a;font-size:12px;";
+    select.className = "ww-stats-filter-select";
 
     select.addEventListener("change", () => {
         popupPinnedHomework = select.value;
@@ -233,10 +292,12 @@ function renderPopupHomeworkGroups() {
             popupPinnedHomework = "";
         }
         select.innerHTML = "";
-        const defOpt = document.createElement("option");
-        defOpt.value = "";
-        defOpt.textContent = "Default order";
-        select.appendChild(defOpt);
+
+        const allOpt = document.createElement("option");
+        allOpt.value = "";
+        allOpt.textContent = "All assignments";
+        select.appendChild(allOpt);
+
         names.forEach(name => {
             const opt = document.createElement("option");
             opt.value = name;
@@ -246,53 +307,63 @@ function renderPopupHomeworkGroups() {
         select.value = popupPinnedHomework;
     }
 
-    const ordered = popupPinnedHomework
-        ? [
-              ...popupHomeworks.filter(g => g.homework === popupPinnedHomework),
-              ...popupHomeworks.filter(g => g.homework !== popupPinnedHomework)
-          ]
+    // Filter strictly to the selected assignment when one is chosen
+    const visibleGroups = popupPinnedHomework
+        ? popupHomeworks.filter(g => g.homework === popupPinnedHomework)
         : [...popupHomeworks];
 
-    statsStatus.textContent =
-        `Showing ${popupTotalQuestions} question(s) across ${ordered.length} homework(s):`;
+    const visibleQuestionCount = visibleGroups.reduce(
+        (sum, g) => sum + (Array.isArray(g.questions) ? g.questions.length : Number(g.question_count || 0)),
+        0
+    );
 
-    ordered.forEach(group => {
+    statsStatus.textContent = popupPinnedHomework
+        ? `${popupPinnedHomework}: ${visibleQuestionCount} question(s)`
+        : `Showing ${visibleQuestionCount} question(s) across ${visibleGroups.length} assignment(s)`;
+
+    visibleGroups.forEach(group => {
         const section = document.createElement("div");
-        section.className = "hw-group";
-        section.style.cssText =
-            "margin-top:10px;padding:10px;border:1px solid #cbd5e1;border-radius:8px;background:#ffffff;";
+        section.className = "ww-hw-card";
 
         const header = document.createElement("div");
-        header.style.cssText =
-            "display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid #e2e8f0;";
+        header.className = "ww-hw-header";
         header.innerHTML = `
-            <div>
-                <strong>${group.homework}</strong>
-                <div class="stat-meta">
-                    ${group.question_count} question(s) · Avg attempts: ${Number(group.avg_attempts).toFixed(1)} · Avg time: ${Math.round(Number(group.avg_time))}s
-                </div>
+            <div class="ww-hw-title-row">
+                <span class="ww-hw-name">${group.homework}</span>
+                <span class="ww-hw-count">${group.question_count}Q</span>
+            </div>
+            <div class="ww-hw-metrics">
+                <span>Avg ${Number(group.avg_attempts).toFixed(1)} tries</span>
+                <span>·</span>
+                <span>${Math.round(Number(group.avg_time))}s avg</span>
             </div>
         `;
         section.appendChild(header);
 
+        const qWrap = document.createElement("div");
+        qWrap.className = "ww-hw-questions";
+
         (group.questions || []).forEach(q => {
+            const diff = String(q.difficulty || "pending").toLowerCase();
             const item = document.createElement("div");
-            item.className = "stat-item";
+            item.className = "ww-q-row";
             item.innerHTML = `
-                <div>
-                    <strong>${q.question_id}</strong>
-                    <div class="stat-meta">
-                        Avg attempts: ${Number(q.avg_attempts).toFixed(1)} · Avg time: ${Math.round(Number(q.avg_time))}s · Users: ${q.correct_users}
+                <div class="ww-q-main">
+                    <div class="ww-q-title">${q.question_id}</div>
+                    <div class="ww-q-sub">
+                        ${Number(q.avg_attempts).toFixed(1)} tries · ${Math.round(Number(q.avg_time))}s · ${q.correct_users} users
                     </div>
                 </div>
-                <span class="badge badge-${q.difficulty}">${q.difficulty}</span>
+                <span class="badge badge-${diff}">${diff}</span>
             `;
-            section.appendChild(item);
+            qWrap.appendChild(item);
         });
 
+        section.appendChild(qWrap);
         statsList.appendChild(section);
     });
 }
+
 
 async function loadStatistics() {
     if (!statsStatus || !statsList) return;
@@ -320,7 +391,8 @@ chrome.storage.local.get({ pinnedHomework: "" }, res => {
 });
 
 refreshStatsBtn?.addEventListener("click", loadStatistics);
-document.querySelector('[data-tab="tab-stats"]')?.addEventListener("click", loadStatistics);
+uiRoot.querySelector('[data-tab="tab-stats"]')?.addEventListener("click", loadStatistics);
+
 
 // ==========================================
 // LOAD SETTINGS

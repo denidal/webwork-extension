@@ -198,25 +198,6 @@ button:disabled {
     cursor: not-allowed;
 }
 
-input[type="file"] {
-    width: 100%;
-    margin-top: 6px;
-    font-size: 12px;
-}
-
-textarea {
-    width: 100%;
-    margin-top: 8px;
-    padding: 8px;
-    box-sizing: border-box;
-    border: 1px solid #cbd5e1;
-    border-radius: 6px;
-    font-family: inherit;
-    font-size: 12px;
-    resize: vertical;
-    background: #f8fafc;
-}
-
 .note {
     margin: 10px 0 0;
     color: #64748b;
@@ -299,4 +280,344 @@ textarea {
 #leaderboardStandings th[scope="row"] {
     overflow-wrap: anywhere;
     max-width: 85px;
+}
+
+/* === PDF Extractor Tab === */
+.ww-pdf-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.ww-pdf-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.ww-pdf-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.ww-pdf-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: #eff6ff;
+    color: #2563eb;
+    border: 1px solid #bfdbfe;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 800;
+    flex-shrink: 0;
+}
+
+.ww-pdf-title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.ww-pdf-subtitle {
+    margin: 1px 0 0;
+    font-size: 11px;
+    color: #64748b;
+}
+
+.ww-pdf-pill {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+    font-size: 10.5px;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.ww-pdf-hidden-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.ww-pdf-dropzone {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px;
+    border-radius: 8px;
+    border: 1.5px dashed #cbd5e1;
+    background: #f8fafc;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.ww-pdf-dropzone:hover {
+    border-color: #2563eb;
+    background: #eff6ff;
+}
+
+.ww-pdf-dropzone-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+}
+
+.ww-pdf-filename {
+    font-size: 12px;
+    font-weight: 600;
+    color: #0f172a;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ww-pdf-filemeta {
+    font-size: 11px;
+    color: #64748b;
+    margin-top: 2px;
+}
+
+.ww-pdf-browse {
+    padding: 4px 9px;
+    border-radius: 6px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    color: #1e293b;
+    font-size: 11px;
+    font-weight: 600;
+    flex-shrink: 0;
+}
+
+.ww-pdf-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: #f1f5f9;
+    border-left: 3px solid #2563eb;
+    color: #334155;
+    font-size: 12px;
+    line-height: 1.35;
+}
+
+.ww-pdf-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #2563eb;
+    flex-shrink: 0;
+}
+
+.ww-pdf-status[data-state="success"] {
+    background: #f0fdf4;
+    border-left-color: #16a34a;
+    color: #166534;
+}
+.ww-pdf-status[data-state="success"] .ww-pdf-dot {
+    background: #16a34a;
+}
+
+.ww-pdf-status[data-state="empty"] {
+    background: #fffbeb;
+    border-left-color: #d97706;
+    color: #92400e;
+}
+.ww-pdf-status[data-state="empty"] .ww-pdf-dot {
+    background: #d97706;
+}
+
+.ww-pdf-status[data-state="error"] {
+    background: #fef2f2;
+    border-left-color: #dc2626;
+    color: #991b1b;
+}
+.ww-pdf-status[data-state="error"] .ww-pdf-dot {
+    background: #dc2626;
+}
+
+.ww-pdf-actions {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+}
+
+.ww-pdf-btn-primary {
+    background: #2563eb;
+    border-color: #2563eb;
+    color: #ffffff;
+}
+
+.ww-pdf-btn-primary:hover:not(:disabled) {
+    background: #1d4ed8;
+}
+
+.ww-pdf-result {
+    padding: 9px 10px;
+    border-radius: 8px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    font-size: 11.5px;
+}
+
+.ww-pdf-result-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 2px 0;
+}
+
+.ww-pdf-result-label {
+    color: #64748b;
+}
+
+.ww-pdf-result-val {
+    font-weight: 600;
+    color: #0f172a;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ww-pdf-result-note {
+    margin: 6px 0 0;
+    padding-top: 6px;
+    border-top: 1px solid #e2e8f0;
+    color: #475569;
+    line-height: 1.35;
+}
+
+/* === Question Difficulty Filter & Cards === */
+.ww-stats-filter-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 8px;
+    margin: 6px 0 10px;
+    border-radius: 8px;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+}
+
+.ww-stats-filter-label {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #334155;
+    white-space: nowrap;
+}
+
+.ww-stats-filter-select {
+    flex: 1;
+    max-width: 190px;
+    padding: 5px 8px;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.ww-stats-filter-select:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+}
+
+.ww-hw-card {
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    background: #ffffff;
+    padding: 10px;
+    margin-bottom: 8px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.ww-hw-header {
+    padding-bottom: 7px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.ww-hw-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.ww-hw-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.ww-hw-count {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #1d4ed8;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    padding: 1px 7px;
+    border-radius: 999px;
+}
+
+.ww-hw-metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 3px;
+    font-size: 11px;
+    color: #64748b;
+}
+
+.ww-hw-questions {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.ww-q-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 9px;
+    border-radius: 7px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+}
+
+.ww-q-main {
+    min-width: 0;
+    flex: 1;
+}
+
+.ww-q-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: #0f172a;
+}
+
+.ww-q-sub {
+    font-size: 10.5px;
+    color: #64748b;
+    margin-top: 2px;
 }
