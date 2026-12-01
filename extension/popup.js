@@ -1,4 +1,4 @@
-const API_BASE_URL = "https://webwork-extension.onrender.com";
+const API_BASE_URL = "http://127.0.0.1:8000";
 
 const previewToggle = document.getElementById("enabled");
 const protectionToggle = document.getElementById("protectionEnabled");
