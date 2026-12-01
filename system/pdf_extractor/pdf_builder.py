@@ -32,22 +32,12 @@ def build_question_pages_pdf(
             out_buf.seek(0)
             return out_buf
 
-    # Fallback if no pages matched: return a clean notice PDF instead of an empty/broken file
     c = canvas.Canvas(out_buf, pagesize=letter)
     _, height = letter
-    c.drawString(50, height - 60, "No practice question pages were detected in the uploaded PDF.")
-    if fallback_questions:
-        y = height - 90
-        for i, q in enumerate(fallback_questions, start=1):
-            if y < 60:
-                c.showPage()
-                y = height - 60
-            c.drawString(50, y, f"{i}. {q[:100]}")
-            y -= 18
+    c.drawString(50, height - 60, "No questions were found in here")
     c.save()
     out_buf.seek(0)
     return out_buf
-
 
 def build_pdf_with_visual(questions: list[str], png_bytes: bytes | None = None) -> io.BytesIO:
     buf = io.BytesIO()

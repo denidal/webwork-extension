@@ -85,8 +85,11 @@ def record_completion(payload: CompletionPayload):
 @app.get("/statistics")
 def get_statistics():
     stats = stats_service.get_statistics()
-    return {"questions": [asdict(q) for q in stats]}
-
+    homeworks = stats_service.get_statistics_by_homework()
+    return {
+        "questions": [asdict(q) for q in stats],
+        "homeworks": [asdict(h) for h in homeworks],
+    }
 
 @app.middleware("http")
 async def allow_private_network(request, call_next):

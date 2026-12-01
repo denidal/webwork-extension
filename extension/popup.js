@@ -183,6 +183,117 @@ const statsList = document.getElementById("statsList");
 
 const STATS_API_URL = `${API_BASE_URL}/statistics`;
 
+let popupPinnedHomework = "";
+let popupHomeworks = [];
+let popupTotalQuestions = 0;
+let popupHwSelect = null;
+
+function ensurePopupHomeworkSelector() {
+    const container = statsList?.closest(".card") || statsList?.parentElement;
+    if (!container || !statsList) return null;
+    if (popupHwSelect) return popupHwSelect;
+
+    const bar = document.createElement("div");
+    bar.style.cssText =
+        "display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0;";
+
+    const label = document.createElement("label");
+    label.textContent = "Show first:";
+    label.style.cssText = "font-size:12px;font-weight:600;color:#334155;";
+
+    const select = document.createElement("select");
+    select.style.cssText =
+        "flex:1;max-width:210px;padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px;background:#ffffff;color:#0f172a;font-size:12px;";
+
+    select.addEventListener("change", () => {
+        popupPinnedHomework = select.value;
+        chrome.storage.local.set({ pinnedHomework: popupPinnedHomework });
+        renderPopupHomeworkGroups();
+    });
+
+    bar.append(label, select);
+    container.insertBefore(bar, statsList);
+    popupHwSelect = select;
+    return popupHwSelect;
+}
+
+function renderPopupHomeworkGroups() {
+    if (!statsStatus || !statsList) return;
+    statsList.innerHTML = "";
+
+    if (!popupTotalQuestions && !popupHomeworks.length) {
+        statsStatus.textContent = "No question completions recorded yet.";
+        return;
+    }
+
+    const select = ensurePopupHomeworkSelector();
+    if (select) {
+        const names = popupHomeworks.map(g => g.homework);
+        if (popupPinnedHomework && !names.includes(popupPinnedHomework)) {
+            popupPinnedHomework = "";
+        }
+        select.innerHTML = "";
+        const defOpt = document.createElement("option");
+        defOpt.value = "";
+        defOpt.textContent = "Default order";
+        select.appendChild(defOpt);
+        names.forEach(name => {
+            const opt = document.createElement("option");
+            opt.value = name;
+            opt.textContent = name;
+            select.appendChild(opt);
+        });
+        select.value = popupPinnedHomework;
+    }
+
+    const ordered = popupPinnedHomework
+        ? [
+              ...popupHomeworks.filter(g => g.homework === popupPinnedHomework),
+              ...popupHomeworks.filter(g => g.homework !== popupPinnedHomework)
+          ]
+        : [...popupHomeworks];
+
+    statsStatus.textContent =
+        `Showing ${popupTotalQuestions} question(s) across ${ordered.length} homework(s):`;
+
+    ordered.forEach(group => {
+        const section = document.createElement("div");
+        section.className = "hw-group";
+        section.style.cssText =
+            "margin-top:10px;padding:10px;border:1px solid #cbd5e1;border-radius:8px;background:#ffffff;";
+
+        const header = document.createElement("div");
+        header.style.cssText =
+            "display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid #e2e8f0;";
+        header.innerHTML = `
+            <div>
+                <strong>${group.homework}</strong>
+                <div class="stat-meta">
+                    ${group.question_count} question(s) · Avg attempts: ${Number(group.avg_attempts).toFixed(1)} · Avg time: ${Math.round(Number(group.avg_time))}s
+                </div>
+            </div>
+        `;
+        section.appendChild(header);
+
+        (group.questions || []).forEach(q => {
+            const item = document.createElement("div");
+            item.className = "stat-item";
+            item.innerHTML = `
+                <div>
+                    <strong>${q.question_id}</strong>
+                    <div class="stat-meta">
+                        Avg attempts: ${Number(q.avg_attempts).toFixed(1)} · Avg time: ${Math.round(Number(q.avg_time))}s · Users: ${q.correct_users}
+                    </div>
+                </div>
+                <span class="badge badge-${q.difficulty}">${q.difficulty}</span>
+            `;
+            section.appendChild(item);
+        });
+
+        statsList.appendChild(section);
+    });
+}
+
 async function loadStatistics() {
     if (!statsStatus || !statsList) return;
     statsStatus.textContent = "Loading statistics...";
@@ -193,31 +304,20 @@ async function loadStatistics() {
         if (!res.ok) throw new Error(`Server returned ${res.status}`);
         const data = await res.json();
         const questions = Array.isArray(data.questions) ? data.questions : [];
+        popupTotalQuestions = questions.length;
+        popupHomeworks = Array.isArray(data.homeworks) ? data.homeworks : [];
 
-        if (!questions.length) {
-            statsStatus.textContent = "No question completions recorded yet.";
-            return;
-        }
-
-        statsStatus.textContent = `Showing ${questions.length} question(s):`;
-        questions.forEach(q => {
-            const item = document.createElement("div");
-            item.className = "stat-item";
-            item.innerHTML = `
-                <div>
-                    <strong>${q.question_id}</strong>
-                    <div class="stat-meta">
-                        Avg attempts: ${q.avg_attempts.toFixed(1)} · Avg time: ${q.avg_time.toFixed(0)}s · Users: ${q.correct_users}
-                    </div>
-                </div>
-                <span class="badge badge-${q.difficulty}">${q.difficulty}</span>
-            `;
-            statsList.appendChild(item);
-        });
+        renderPopupHomeworkGroups();
     } catch (err) {
         statsStatus.textContent = `Could not load stats: ${err.message}`;
     }
 }
+
+chrome.storage.local.get({ pinnedHomework: "" }, res => {
+    popupPinnedHomework = res.pinnedHomework || "";
+    if (popupHwSelect) popupHwSelect.value = popupPinnedHomework;
+    renderPopupHomeworkGroups();
+});
 
 refreshStatsBtn?.addEventListener("click", loadStatistics);
 document.querySelector('[data-tab="tab-stats"]')?.addEventListener("click", loadStatistics);

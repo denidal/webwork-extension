@@ -343,6 +343,21 @@
                 border-bottom: none;
                 padding: 8px 12px;
             }
+            .hw-group {
+                margin-top: 10px;
+                padding: 10px;
+                border: 1px solid #cbd5e1;
+                border-radius: 8px;
+                background: #ffffff;
+            }
+            .hw-group-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 8px;
+                padding-bottom: 6px;
+                border-bottom: 1px solid #e2e8f0;
+            }
             .stat-item {
                 transition: border-color 0.15s ease, background 0.15s ease;
             }
@@ -582,26 +597,109 @@
             }
         });
 
-        // Stats tab loader
+        // Stats tab loader (grouped by homework + persistent top assignment selector)
         const refreshStatsBtn = q("#refreshStatsBtn");
         const statsStatus = q("#statsStatus");
         const statsList = q("#statsList");
+        const statsCard = statsList?.closest(".card") || statsList?.parentElement;
 
-        async function loadStats() {
+        let topHomework = "";
+        let latestHomeworks = [];
+        let latestTotalQuestions = 0;
+        let topHwSelect = null;
+
+        function ensureTopHomeworkSelector() {
+            if (!statsCard || !statsList) return null;
+            if (topHwSelect) return topHwSelect;
+
+            const bar = document.createElement("div");
+            bar.style.cssText =
+                "display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0;";
+
+            const label = document.createElement("label");
+            label.textContent = "Show first:";
+            label.style.cssText = "font-size:12px;font-weight:600;color:#334155;";
+
+            const select = document.createElement("select");
+            select.style.cssText =
+                "flex:1;max-width:210px;padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px;background:#ffffff;color:#0f172a;font-size:12px;";
+
+            select.addEventListener("change", () => {
+                topHomework = select.value;
+                chrome.storage.local.set({ pinnedHomework: topHomework });
+                renderHomeworkGroups();
+            });
+
+            bar.append(label, select);
+            statsCard.insertBefore(bar, statsList);
+            topHwSelect = select;
+            return topHwSelect;
+        }
+
+        function syncTopHomeworkOptions(homeworks) {
+            const select = ensureTopHomeworkSelector();
+            if (!select) return;
+
+            const names = homeworks.map(g => g.homework);
+            if (topHomework && !names.includes(topHomework)) {
+                topHomework = "";
+            }
+
+            select.innerHTML = "";
+            const defaultOpt = document.createElement("option");
+            defaultOpt.value = "";
+            defaultOpt.textContent = "Default order";
+            select.appendChild(defaultOpt);
+
+            names.forEach(name => {
+                const opt = document.createElement("option");
+                opt.value = name;
+                opt.textContent = name;
+                select.appendChild(opt);
+            });
+
+            select.value = topHomework;
+        }
+
+        function orderHomeworksWithPinnedTop(homeworks) {
+            if (!topHomework) return [...homeworks];
+            const pinned = homeworks.filter(g => g.homework === topHomework);
+            const rest = homeworks.filter(g => g.homework !== topHomework);
+            return [...pinned, ...rest];
+        }
+
+        function renderHomeworkGroups() {
             if (!statsStatus || !statsList) return;
-            statsStatus.textContent = "Loading statistics...";
             statsList.innerHTML = "";
-            try {
-                const r = await fetch(STATS_URL);
-                if (!r.ok) throw new Error(`Server returned ${r.status}`);
-                const data = await r.json();
-                const questions = Array.isArray(data.questions) ? data.questions : [];
-                if (!questions.length) {
-                    statsStatus.textContent = "No question completions recorded yet.";
-                    return;
-                }
-                statsStatus.textContent = `Showing ${questions.length} question(s):`;
-                questions.forEach(itemData => {
+
+            if (!latestTotalQuestions && !latestHomeworks.length) {
+                statsStatus.textContent = "No question completions recorded yet.";
+                return;
+            }
+
+            syncTopHomeworkOptions(latestHomeworks);
+            const ordered = orderHomeworksWithPinnedTop(latestHomeworks);
+
+            statsStatus.textContent =
+                `Showing ${latestTotalQuestions} question(s) across ${ordered.length} homework(s):`;
+
+            ordered.forEach(group => {
+                const section = document.createElement("div");
+                section.className = "hw-group";
+
+                const header = document.createElement("div");
+                header.className = "hw-group-header";
+                header.innerHTML = `
+                    <div>
+                        <strong>${group.homework}</strong>
+                        <div class="stat-meta">
+                            ${group.question_count} question(s) · Avg attempts: ${Number(group.avg_attempts).toFixed(1)} · Avg time: ${Math.round(Number(group.avg_time))}s
+                        </div>
+                    </div>
+                `;
+                section.appendChild(header);
+
+                (group.questions || []).forEach(itemData => {
                     const row = document.createElement("div");
                     row.className = "stat-item";
                     row.innerHTML = `
@@ -613,12 +711,83 @@
                         </div>
                         <span class="badge badge-${itemData.difficulty}">${itemData.difficulty}</span>
                     `;
-                    statsList.appendChild(row);
+                    section.appendChild(row);
                 });
+
+                statsList.appendChild(section);
+            });
+        }
+
+        function groupQuestionsFallback(questions) {
+            const map = new Map();
+            questions.forEach(qItem => {
+                const rawId = String(qItem.question_id || "").trim();
+                const hwMatch = rawId.match(/^(.*?)\s*#/);
+                const hwName = (hwMatch?.[1] || "").trim() || "General";
+                if (!map.has(hwName)) map.set(hwName, []);
+                map.get(hwName).push(qItem);
+            });
+            return Array.from(map.entries())
+                .sort(([a], [b]) => a.localeCompare(b))
+                .map(([homework, items]) => {
+                    const count = items.length;
+                    const avgAtt =
+                        count > 0
+                            ? items.reduce((acc, x) => acc + Number(x.avg_attempts || 0), 0) / count
+                            : 0;
+                    const avgTm =
+                        count > 0
+                            ? items.reduce((acc, x) => acc + Number(x.avg_time || 0), 0) / count
+                            : 0;
+                    return {
+                        homework,
+                        questions: items,
+                        question_count: count,
+                        avg_attempts: avgAtt,
+                        avg_time: avgTm
+                    };
+                });
+        }
+
+        async function loadStats() {
+            if (!statsStatus || !statsList) return;
+            statsStatus.textContent = "Loading statistics...";
+            statsList.innerHTML = "";
+            try {
+                const r = await fetch(STATS_URL);
+                if (!r.ok) throw new Error(`Server returned ${r.status}`);
+                const data = await r.json();
+                const questions = Array.isArray(data.questions) ? data.questions : [];
+                latestTotalQuestions = questions.length;
+                latestHomeworks = Array.isArray(data.homeworks)
+                    ? data.homeworks
+                    : groupQuestionsFallback(questions);
+
+                renderHomeworkGroups();
             } catch (err) {
                 statsStatus.textContent = `Could not load stats: ${err.message}`;
             }
         }
+
+        chrome.storage.local.get({ pinnedHomework: "" }, res => {
+            topHomework = res.pinnedHomework || "";
+            if (topHwSelect) topHwSelect.value = topHomework;
+            renderHomeworkGroups();
+        });
+
+        chrome.storage.onChanged.addListener((changes, area) => {
+            if (area === "local" && changes.pinnedHomework) {
+                topHomework = changes.pinnedHomework.newValue || "";
+                if (topHwSelect) topHwSelect.value = topHomework;
+                renderHomeworkGroups();
+            }
+        });
+
+        refreshStatsBtn?.addEventListener("click", loadStats);
+        q('[data-tab="tab-stats"]')?.addEventListener("click", loadStats);
+        loadStats();
+
+       
 
         refreshStatsBtn?.addEventListener("click", loadStats);
         q('[data-tab="tab-stats"]')?.addEventListener("click", loadStats);
