@@ -470,7 +470,7 @@
         closePaneBtn.textContent = "×";
 
         dockActions.append(toggleCollapseBtn, closePaneBtn);
-        dockBar.append(dockLabel, dockActions);
+        dockBar.append(dockActions);
         shadow.appendChild(dockBar);
 
         const dockBody = document.createElement("div");
@@ -613,12 +613,14 @@
         const previewToggle = q("#enabled");
         const protectionToggle = q("#protectionEnabled");
         const panelToggle = q("#floatingPanelEnabled");
+        const calculatorToggle = q("#calculatorEnabled");
 
         chrome.storage.local.get(
             [
                 "previewEnabled",
                 "protectionEnabled",
                 "floatingPanelEnabled",
+                "calculatorEnabled",
                 "wwlpProtectionStatus",
                 "pinnedHomework"
             ],
@@ -638,6 +640,13 @@
                 if (panelToggle) panelToggle.checked = paneVisible;
                 onVisibilityChange(paneVisible);
 
+                if (calculatorToggle) {
+                    calculatorToggle.checked =
+                        result.calculatorEnabled === undefined
+                            ? true
+                            : result.calculatorEnabled;
+                }
+
                 if (sessionStatus && result.wwlpProtectionStatus?.message) {
                     sessionStatus.textContent = result.wwlpProtectionStatus.message;
                 }
@@ -655,6 +664,11 @@
         panelToggle?.addEventListener("change", () => {
             chrome.storage.local.set({ floatingPanelEnabled: panelToggle.checked });
         });
+        calculatorToggle?.addEventListener("change", () => {
+            chrome.storage.local.set({
+                calculatorEnabled: calculatorToggle.checked
+            });
+        });
 
         chrome.storage.onChanged.addListener((changes, area) => {
             if (area !== "local") return;
@@ -669,6 +683,10 @@
                 const visible = changes.floatingPanelEnabled.newValue !== false;
                 if (panelToggle) panelToggle.checked = visible;
                 onVisibilityChange(visible);
+            }
+            if (changes.calculatorEnabled && calculatorToggle) {
+                calculatorToggle.checked =
+                    changes.calculatorEnabled.newValue !== false;
             }
             if (changes.wwlpProtectionStatus && sessionStatus) {
                 sessionStatus.textContent =
