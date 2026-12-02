@@ -1,9 +1,16 @@
 .wwlp-panel {
     display: block;
     box-sizing: border-box;
+
     margin: 5px 0 12px;
     padding: 10px 12px;
-    max-width: 700px;
+
+    width: min(100%, 700px);
+    min-width: 150px;
+    min-height: 60px;
+
+    resize: both;
+    overflow: auto;
 
     background: #ffffff;
     color: #172033;
@@ -13,6 +20,14 @@
 
     font-size: 17px;
     line-height: 1.6;
+}
+
+.wwlp-panel:hover {
+    border-color: #94a3b8;
+}
+
+.wwlp-panel:active {
+    border-color: #64748b;
 }
 
 .wwlp-panel[hidden] {
