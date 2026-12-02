@@ -4,6 +4,8 @@ const previewToggle = document.getElementById("enabled");
 const protectionToggle = document.getElementById("protectionEnabled");
 const panelToggle = document.getElementById("floatingPanelEnabled");
 
+const calculatorToggle = document.getElementById("calculatorEnabled");
+
 const sessionStatus = document.getElementById("sessionStatus");
 const saveButton = document.getElementById("saveAnswers");
 const restoreButton = document.getElementById("restoreAnswers");
@@ -402,7 +404,8 @@ chrome.storage.local.get(
     [
         "previewEnabled",
         "protectionEnabled",
-        "floatingPanelEnabled"
+        "floatingPanelEnabled",
+        "calculatorEnabled"
     ],
     result => {
         if (previewToggle) {
@@ -425,6 +428,13 @@ chrome.storage.local.get(
                     ? true
                     : result.floatingPanelEnabled;
         }
+
+        if (calculatorToggle) {
+        calculatorToggle.checked =
+            result.calculatorEnabled === undefined
+                ? true
+                : result.calculatorEnabled;
+}
     }
 );
 
@@ -447,6 +457,12 @@ protectionToggle?.addEventListener("change", () => {
 panelToggle?.addEventListener("change", () => {
     chrome.storage.local.set({
         floatingPanelEnabled: panelToggle.checked
+    });
+});
+
+calculatorToggle?.addEventListener("change", () => {
+    chrome.storage.local.set({
+        calculatorEnabled: calculatorToggle.checked
     });
 });
 
