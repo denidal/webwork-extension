@@ -16,6 +16,65 @@
 
     let enabled = true;
 
+    // Load and apply the user's saved preview dimensions.
+    function applySavedPreviewSize(panel) {
+        chrome.storage.local.get(
+            { wwlpPreviewSize: null },
+            result => {
+                const size = result.wwlpPreviewSize;
+
+                if (size) {
+                    panel.style.width = `${size.width}px`;
+                    panel.style.height = `${size.height}px`;
+                }
+            }
+        );
+    }
+
+    // Save dimensions when the user finishes resizing.
+    function enablePreviewResizing(panel) {
+        applySavedPreviewSize(panel);
+
+        let startSize = null;
+
+        panel.addEventListener("pointerdown", event => {
+            const rect = panel.getBoundingClientRect();
+
+            // Only activate saving when dragging the bottom-right handle.
+            const nearRight = event.clientX >= rect.right - 24;
+            const nearBottom = event.clientY >= rect.bottom - 24;
+
+            if (nearRight && nearBottom) {
+                startSize = {
+                    width: panel.offsetWidth,
+                    height: panel.offsetHeight
+                };
+            } else {
+                startSize = null;
+            }
+        });
+
+        window.addEventListener("pointerup", () => {
+            if (!startSize) return;
+
+            const newSize = {
+                width: panel.offsetWidth,
+                height: panel.offsetHeight
+            };
+
+            if (
+                newSize.width !== startSize.width ||
+                newSize.height !== startSize.height
+            ) {
+                chrome.storage.local.set({
+                    wwlpPreviewSize: newSize
+                });
+            }
+
+            startSize = null;
+        });
+    }
+
     // Convert common WeBWorK-style mathematical input into LaTeX.
     function toLatex(input) {
         let s = input.trim();
@@ -147,6 +206,9 @@
 
         const panel = document.createElement("div");
         panel.className = PANEL;
+
+        // Enable manual resizing and restore previously saved dimensions.
+        enablePreviewResizing(panel);
 
         const math = document.createElement("div");
         math.className = "wwlp-math";
