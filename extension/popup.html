@@ -27,37 +27,54 @@
 
     <!-- TAB 1: Preview & Session Protection -->
     <div id="tab-preview" class="tab-panel active">
+
+      <!-- Preview and feature toggles -->
       <section class="card">
+
         <label class="toggle">
           <span>Live Math Preview</span>
           <input type="checkbox" id="enabled" />
           <span class="slider"></span>
         </label>
-      </section>
-
-      <section class="card">
-        <h4>Session Protection</h4>
 
         <label class="toggle">
-          <span>Enable Protection</span>
+          <span>Show Docked Panel</span>
+          <input type="checkbox" id="floatingPanelEnabled" />
+          <span class="slider"></span>
+        </label>
+
+        <label class="toggle">
+          <span>Enable Calculator</span>
+          <input type="checkbox" id="calculatorEnabled" />
+          <span class="slider"></span>
+        </label>
+
+      </section>
+
+      <!-- Answer Saver settings -->
+      <section class="card">
+        <h4>Answer Saver</h4>
+
+        <label class="toggle">
+          <span>Enable Answer Saver</span>
           <input type="checkbox" id="protectionEnabled" />
           <span class="slider"></span>
         </label>
 
         <label class="toggle">
-          <span>Show Notifications</span>
-          <input type="checkbox" id="floatingPanelEnabled" />
+          <span>Show Answer Restoration Notifications</span>
+          <input type="checkbox" id="restorationNotificationEnabled" />
           <span class="slider"></span>
         </label>
 
         <p id="sessionStatus" class="status">Checking status...</p>
 
         <div class="actions">
-          <button id="saveAnswers" class="btn-primary">Manual answer save</button>
+          <button id="saveAnswers" class="btn-primary">Save answers now</button>
           <button id="restoreAnswers">Restore manual snapshot</button>
         </div>
 
-        <p class="note">Auto-backups save while typing. Manual snapshots only update when you click save. They are seperate.</p>
+        <p class="note">Auto-backups save while typing. Manual snapshots only update when you click save.</p>
       </section>
     </div>
 
