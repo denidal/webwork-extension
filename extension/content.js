@@ -309,7 +309,7 @@
     const HOST_ID = "wwlp-full-popup-host";
     const STATS_URL = `${API_BASE_URL}/statistics`;
     const PDF_URL = `${API_BASE_URL}/extract-questions`;
-    const PANE_WIDTH = 356;
+    const PANE_WIDTH = 360;
 
     async function mountFullPopupPane() {
         if (document.getElementById(HOST_ID) || !document.body) return;
@@ -348,11 +348,12 @@
             body {
                 width: 100% !important;
                 min-height: 0 !important;
-                padding: 10px 14px 14px !important;
+                padding: 8px 10px 10px !important;
                 margin: 0 !important;
                 background: #f8fafc !important;
                 border-radius: 0 0 12px 12px;
                 box-sizing: border-box;
+                font-size: 13px !important;
             }
             .wwlp-dock-bar {
                 display: flex;
@@ -452,7 +453,7 @@
 
         const dockLabel = document.createElement("span");
         dockLabel.className = "wwlp-dock-label";
-        dockLabel.textContent = "Docked Panel";
+        dockLabel.textContent = "";
 
         const dockActions = document.createElement("div");
         dockActions.className = "wwlp-dock-actions";
@@ -470,7 +471,7 @@
         closePaneBtn.textContent = "×";
 
         dockActions.append(toggleCollapseBtn, closePaneBtn);
-        dockBar.append(dockActions);
+        dockBar.append(dockLabel,dockActions);
         shadow.appendChild(dockBar);
 
         const dockBody = document.createElement("div");
