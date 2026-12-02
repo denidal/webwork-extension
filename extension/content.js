@@ -348,18 +348,14 @@
             body {
                 width: 100% !important;
                 min-height: 0 !important;
-                padding: 8px 10px 10px !important;
                 margin: 0 !important;
                 background: #f8fafc !important;
-                border-radius: 0 0 12px 12px;
-                box-sizing: border-box;
-                font-size: 13px !important;
             }
             .wwlp-dock-bar {
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
-                padding: 10px 14px 6px;
+                padding: 10px 10px 6px;
                 background: #f1f5f9;
                 border-bottom: 1px solid #e2e8f0;
             }
@@ -398,6 +394,9 @@
             }
             .wwlp-dock-body {
                 background: #f8fafc;
+                padding: 12px 18px 18px;
+                box-sizing: border-box;
+                width: 100%;
             }
             .wwlp-collapsed .wwlp-dock-body {
                 display: none !important;
