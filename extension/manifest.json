@@ -24,14 +24,18 @@
             "js": [
                 "katex.min.js",
                 "leaderboard/tracker.js",
+                "leaderboard/popup.js",
+                "study/timer.js",
                 "content.js",
                 "session/session-protection.js",
                 "calculator/calc-engine.js",
                 "calculator/calc-ui.js",
-                "calculator/tools.js"
+                "calculator/tools.js",
+                "practice/practice-mode.js"
             ],
             "css": [
-                "styles.css"
+                "styles.css",
+                "practice/practice-mode.css"
             ],
             "run_at": "document_idle"
         },
@@ -53,6 +57,7 @@
                 "fonts/*",
                 "popup.html",
                 "popup.css",
+                "study/timer.css",
                 "calculator/*"
             ],
             "matches": [

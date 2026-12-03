@@ -180,6 +180,45 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
     } catch (_) {}
   }
 
+  // Enable or disable the calculator using the saved setting.
+  function setCalculatorEnabled(enabled) {
+    // Show or hide all three launcher buttons.
+    calcBtn.style.display = enabled ? "" : "none";
+    graphBtn.style.display = enabled ? "" : "none";
+    threeDBtn.style.display = enabled ? "" : "none";
+
+    // Close all three panels when the feature is disabled.
+    if (!enabled) {
+      calcPanel.close();
+      graphView.panel.close();
+      threeDView.panel.close();
+
+      notifyCalcState(false);
+    }
+
+    sync();
+  }
+
+
+  // Load the setting. The calculator is enabled by default.
+  try {
+    chrome.storage.local.get(
+      { calculatorEnabled: true },
+      (result) => {
+        setCalculatorEnabled(result.calculatorEnabled !== false);
+      }
+    );
+
+    // Update immediately if the setting changes in the popup.
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area === "local" && changes.calculatorEnabled) {
+        setCalculatorEnabled(changes.calculatorEnabled.newValue !== false);
+      }
+    });
+  } catch (_) {
+    // If storage is unavailable, leave the calculator enabled.
+  }
+
   // ---------------------------------------------------------------------------
   // Regular calculator
   // ---------------------------------------------------------------------------

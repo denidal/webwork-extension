@@ -1,11 +1,12 @@
-(() => {
-    const panel = document.getElementById("tab-leaderboard");
-    const join = document.getElementById("leaderboardJoin");
-    const controls = document.getElementById("leaderboardControls");
-    const member = document.getElementById("leaderboardMember");
-    const status = document.getElementById("leaderboardStatus");
-    const assignment = document.getElementById("leaderboardAssignment");
-    const standings = document.getElementById("leaderboardStandings");
+// Mount the same controls in the toolbar popup or in the dock's shadow root.
+function mountLeaderboard(root) {
+    const panel = root.getElementById("tab-leaderboard");
+    const join = root.getElementById("leaderboardJoin");
+    const controls = root.getElementById("leaderboardControls");
+    const member = root.getElementById("leaderboardMember");
+    const status = root.getElementById("leaderboardStatus");
+    const assignment = root.getElementById("leaderboardAssignment");
+    const standings = root.getElementById("leaderboardStandings");
 
     async function ask(action, details = {}) {
         const response = await chrome.runtime.sendMessage({
@@ -38,8 +39,12 @@
         standings.hidden = true;
         assignment.textContent = "";
         standings.tBodies[0].replaceChildren();
-        const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-        const data = await ask("standings", { url: tab?.url });
+        let details;
+        if (root === document) {
+            const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+            details = { url: tab?.url };
+        }
+        const data = await ask("standings", details);
         if (!data) {
             status.textContent = "Open a WeBWorK assignment to see its leaderboard.";
             return;
@@ -76,13 +81,20 @@
         }
     }
 
-    document.querySelector('[data-tab="tab-leaderboard"]').addEventListener("click", () => {
-        run(async () => {
+    function syncMembership() {
+        return run(async () => {
             const username = await ask("status");
             setMember(username);
             if (username) await refresh();
             else status.textContent = "";
         });
+    }
+
+    root.querySelector('[data-tab="tab-leaderboard"]').addEventListener("click", syncMembership);
+    chrome.storage.onChanged.addListener((changes, area) => {
+        if (area === "local" && changes.wwLeaderboardMember && panel.classList.contains("active")) {
+            syncMembership();
+        }
     });
     join.addEventListener("submit", event => {
         event.preventDefault();
@@ -93,12 +105,16 @@
             await refresh();
         });
     });
-    document.getElementById("leaderboardRefresh").addEventListener("click", () => run(refresh));
-    document.getElementById("leaderboardLeave").addEventListener("click", () => {
+    root.getElementById("leaderboardRefresh").addEventListener("click", () => run(refresh));
+    root.getElementById("leaderboardLeave").addEventListener("click", () => {
         run(async () => {
             await ask("leave");
             setMember(null);
             status.textContent = "You left the leaderboard. Your leaderboard stats were deleted.";
         });
     });
-})();
+}
+
+if (location.protocol === "chrome-extension:") {
+    mountLeaderboard(document);
+}

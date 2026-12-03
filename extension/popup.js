@@ -4,6 +4,8 @@ const previewToggle = document.getElementById("enabled");
 const protectionToggle = document.getElementById("protectionEnabled");
 const panelToggle = document.getElementById("floatingPanelEnabled");
 
+const calculatorToggle = document.getElementById("calculatorEnabled");
+
 const sessionStatus = document.getElementById("sessionStatus");
 const saveButton = document.getElementById("saveAnswers");
 const restoreButton = document.getElementById("restoreAnswers");
@@ -50,8 +52,8 @@ function initCalculator() {
 // ==========================================
 
 function setupTabs() {
-    const buttons = document.querySelectorAll(".tab-btn");
-    const panels = document.querySelectorAll(".tab-panel");
+    const buttons = $$(".tab-btn");
+    const panels = $$(".tab-panel");
 
     if (!buttons.length || !panels.length) return;
 
@@ -80,7 +82,7 @@ function setupTabs() {
     });
 
     const defaultTab =
-        document.querySelector(".tab-btn.active")?.dataset.tab ||
+        uiRoot.querySelector(".tab-btn.active")?.dataset.tab ||
         panels[0].id;
     selectTab(defaultTab);
 }
@@ -91,38 +93,61 @@ setupTabs();
 // PDF EXTRACTOR (FASTAPI /extract-questions)
 // ==========================================
 
-const pdfFileInput = document.getElementById("pdfFileInput");
-const extractPdfBtn = document.getElementById("extractPdfBtn");
-const clearPdfBtn = document.getElementById("clearPdfBtn");
-const pdfExtractStatus = document.getElementById("pdfExtractStatus");
-const pdfExtractOutput = document.getElementById("pdfExtractOutput");
+const pdfFileInput = $("pdfFileInput");
+const pdfFileName = $("pdfFileName");
+const pdfFileMeta = $("pdfFileMeta");
+const pdfPageBadge = $("pdfPageBadge");
+const extractPdfBtn = $("extractPdfBtn");
+const clearPdfBtn = $("clearPdfBtn");
+const pdfExtractStatus = $("pdfExtractStatus");
+const pdfExtractStatusText = $("pdfExtractStatusText");
+const pdfResultCard = $("pdfResultCard");
+const pdfOutputFile = $("pdfOutputFile");
+const pdfOutputSize = $("pdfOutputSize");
+const pdfExtractOutput = $("pdfExtractOutput");
 
 const PDF_API_URL = `${API_BASE_URL}/extract-questions`;
 
+function setPdfStatus(state, message) {
+    if (pdfExtractStatus) pdfExtractStatus.dataset.state = state;
+    if (pdfExtractStatusText) {
+        pdfExtractStatusText.textContent = message;
+    } else if (pdfExtractStatus) {
+        pdfExtractStatus.textContent = message;
+    }
+}
+
+function formatPdfSize(bytes) {
+    if (!Number.isFinite(bytes)) return "—";
+    return bytes >= 1024 * 1024
+        ? `${(bytes / (1024 * 1024)).toFixed(2)} MB`
+        : `${(bytes / 1024).toFixed(1)} KB`;
+}
+
 pdfFileInput?.addEventListener("change", () => {
     const file = pdfFileInput.files?.[0];
-    if (pdfExtractStatus) {
-        pdfExtractStatus.textContent = file
-            ? `Selected: ${file.name}`
-            : "No PDF selected.";
+    if (pdfPageBadge) pdfPageBadge.hidden = true;
+    if (!file) {
+        if (pdfFileName) pdfFileName.textContent = "Choose a PDF file";
+        if (pdfFileMeta) pdfFileMeta.textContent = "PDF files up to textbook size";
+        setPdfStatus("info", "No PDF selected yet.");
+        return;
     }
+    if (pdfFileName) pdfFileName.textContent = file.name;
+    if (pdfFileMeta) pdfFileMeta.textContent = `Ready · ${formatPdfSize(file.size)}`;
+    setPdfStatus("info", `Selected "${file.name}". Click Extract & Download PDF.`);
 });
 
 extractPdfBtn?.addEventListener("click", async () => {
     const file = pdfFileInput?.files?.[0];
     if (!file) {
-        if (pdfExtractStatus) {
-            pdfExtractStatus.textContent = "Please choose a PDF file first.";
-        }
+        setPdfStatus("error", "Please choose a PDF file first.");
         return;
     }
 
-    if (pdfExtractStatus) {
-        pdfExtractStatus.textContent = "Generating practice_questions.pdf...";
-    }
-    if (extractPdfBtn) {
-        extractPdfBtn.disabled = true;
-    }
+    setPdfStatus("info", `Scanning "${file.name}" for practice questions...`);
+    if (extractPdfBtn) extractPdfBtn.disabled = true;
+    if (clearPdfBtn) clearPdfBtn.disabled = true;
 
     try {
         const formData = new FormData();
@@ -137,51 +162,210 @@ extractPdfBtn?.addEventListener("click", async () => {
             throw new Error(`Server returned ${res.status}`);
         }
 
+        const foundCount = Number(res.headers.get("X-Questions-Found") ?? "-1");
+        const filename =
+            foundCount === 0
+                ? "practice_questions_none_found.pdf"
+                : "practice_questions.pdf";
+
         const pdfBlob = await res.blob();
         const downloadUrl = URL.createObjectURL(pdfBlob);
 
         const link = document.createElement("a");
         link.href = downloadUrl;
-        link.download = "practice_questions.pdf";
+        link.download = filename;
         document.body.appendChild(link);
         link.click();
         link.remove();
         URL.revokeObjectURL(downloadUrl);
 
-        if (pdfExtractStatus) {
-            pdfExtractStatus.textContent = "Done! Downloaded practice_questions.pdf.";
+        if (pdfPageBadge) {
+            pdfPageBadge.hidden = false;
+            pdfPageBadge.textContent =
+                foundCount > 0 ? `${foundCount} page(s)` : "0 matches";
         }
-        if (pdfExtractOutput) {
-            pdfExtractOutput.value =
-                `Generated practice_questions.pdf from "${file.name}" (${(pdfBlob.size / 1024).toFixed(1)} KB).`;
+
+        if (pdfResultCard) pdfResultCard.hidden = false;
+        if (pdfOutputFile) pdfOutputFile.textContent = filename;
+        if (pdfOutputSize) pdfOutputSize.textContent = formatPdfSize(pdfBlob.size);
+
+        if (foundCount === 0) {
+            setPdfStatus(
+                "empty",
+                `Nothing was found in "${file.name}". Downloaded ${filename}.`
+            );
+            if (pdfExtractOutput) {
+                pdfExtractOutput.textContent =
+                    "No practice questions matched in the PDF. A summary PDF was downloaded instead.";
+            }
+        } else if (foundCount > 0) {
+            setPdfStatus(
+                "success",
+                `Found questions on ${foundCount} page(s). Downloaded ${filename}.`
+            );
+            if (pdfExtractOutput) {
+                pdfExtractOutput.textContent =
+                    `Extracted ${foundCount} matching page(s) from "${file.name}" into ${filename}.`;
+            }
+        } else {
+            setPdfStatus("success", `Done! Downloaded ${filename}.`);
+            if (pdfExtractOutput) {
+                pdfExtractOutput.textContent =
+                    `Generated ${filename} from "${file.name}".`;
+            }
         }
     } catch (err) {
-        if (pdfExtractStatus) {
-            pdfExtractStatus.textContent =
-                `Extraction failed: ${err.message}. Check that the Render backend is awake and reachable.`;
-        }
+        setPdfStatus(
+            "error",
+            `Extraction failed: ${err.message}. Check that the backend is awake and reachable.`
+        );
     } finally {
-        if (extractPdfBtn) {
-            extractPdfBtn.disabled = false;
-        }
+        if (extractPdfBtn) extractPdfBtn.disabled = false;
+        if (clearPdfBtn) clearPdfBtn.disabled = false;
     }
 });
 
 clearPdfBtn?.addEventListener("click", () => {
     if (pdfFileInput) pdfFileInput.value = "";
-    if (pdfExtractOutput) pdfExtractOutput.value = "";
-    if (pdfExtractStatus) pdfExtractStatus.textContent = "No PDF selected.";
+    if (pdfFileName) pdfFileName.textContent = "Choose a PDF file";
+    if (pdfFileMeta) pdfFileMeta.textContent = "PDF files up to textbook size";
+    if (pdfPageBadge) pdfPageBadge.hidden = true;
+    if (pdfResultCard) pdfResultCard.hidden = true;
+    if (pdfOutputFile) pdfOutputFile.textContent = "—";
+    if (pdfOutputSize) pdfOutputSize.textContent = "—";
+    if (pdfExtractOutput) pdfExtractOutput.textContent = "";
+    setPdfStatus("info", "No PDF selected yet.");
 });
 
 // ==========================================
 // QUESTION STATISTICS
 // ==========================================
 
-const refreshStatsBtn = document.getElementById("refreshStatsBtn");
-const statsStatus = document.getElementById("statsStatus");
-const statsList = document.getElementById("statsList");
-
+const refreshStatsBtn = $("refreshStatsBtn");
+const statsStatus = $("statsStatus");
+const statsList = $("statsList");
 const STATS_API_URL = `${API_BASE_URL}/statistics`;
+
+let popupPinnedHomework = "";
+let popupHomeworks = [];
+let popupTotalQuestions = 0;
+let popupHwSelect = null;
+
+function ensurePopupHomeworkSelector() {
+    const container = statsList?.closest(".card") || statsList?.parentElement;
+    if (!container || !statsList) return null;
+    if (popupHwSelect) return popupHwSelect;
+
+    const bar = document.createElement("div");
+    bar.className = "ww-stats-filter-bar";
+
+    const label = document.createElement("label");
+    label.textContent = "Assignment";
+    label.className = "ww-stats-filter-label";
+
+    const select = document.createElement("select");
+    select.className = "ww-stats-filter-select";
+
+    select.addEventListener("change", () => {
+        popupPinnedHomework = select.value;
+        chrome.storage.local.set({ pinnedHomework: popupPinnedHomework });
+        renderPopupHomeworkGroups();
+    });
+
+    bar.append(label, select);
+    container.insertBefore(bar, statsList);
+    popupHwSelect = select;
+    return popupHwSelect;
+}
+
+function renderPopupHomeworkGroups() {
+    if (!statsStatus || !statsList) return;
+    statsList.innerHTML = "";
+
+    if (!popupTotalQuestions && !popupHomeworks.length) {
+        statsStatus.textContent = "No question completions recorded yet.";
+        return;
+    }
+
+    const select = ensurePopupHomeworkSelector();
+    if (select) {
+        const names = popupHomeworks.map(g => g.homework);
+        if (popupPinnedHomework && !names.includes(popupPinnedHomework)) {
+            popupPinnedHomework = "";
+        }
+        select.innerHTML = "";
+
+        const allOpt = document.createElement("option");
+        allOpt.value = "";
+        allOpt.textContent = "All assignments";
+        select.appendChild(allOpt);
+
+        names.forEach(name => {
+            const opt = document.createElement("option");
+            opt.value = name;
+            opt.textContent = name;
+            select.appendChild(opt);
+        });
+        select.value = popupPinnedHomework;
+    }
+
+    // Filter strictly to the selected assignment when one is chosen
+    const visibleGroups = popupPinnedHomework
+        ? popupHomeworks.filter(g => g.homework === popupPinnedHomework)
+        : [...popupHomeworks];
+
+    const visibleQuestionCount = visibleGroups.reduce(
+        (sum, g) => sum + (Array.isArray(g.questions) ? g.questions.length : Number(g.question_count || 0)),
+        0
+    );
+
+    statsStatus.textContent = popupPinnedHomework
+        ? `${popupPinnedHomework}: ${visibleQuestionCount} question(s)`
+        : `Showing ${visibleQuestionCount} question(s) across ${visibleGroups.length} assignment(s)`;
+
+    visibleGroups.forEach(group => {
+        const section = document.createElement("div");
+        section.className = "ww-hw-card";
+
+        const header = document.createElement("div");
+        header.className = "ww-hw-header";
+        header.innerHTML = `
+            <div class="ww-hw-title-row">
+                <span class="ww-hw-name">${group.homework}</span>
+                <span class="ww-hw-count">${group.question_count}Q</span>
+            </div>
+            <div class="ww-hw-metrics">
+                <span>Avg ${Number(group.avg_attempts).toFixed(1)} tries</span>
+                <span>·</span>
+                <span>${Math.round(Number(group.avg_time))}s avg</span>
+            </div>
+        `;
+        section.appendChild(header);
+
+        const qWrap = document.createElement("div");
+        qWrap.className = "ww-hw-questions";
+
+        (group.questions || []).forEach(q => {
+            const diff = String(q.difficulty || "pending").toLowerCase();
+            const item = document.createElement("div");
+            item.className = "ww-q-row";
+            item.innerHTML = `
+                <div class="ww-q-main">
+                    <div class="ww-q-title">${q.question_id}</div>
+                    <div class="ww-q-sub">
+                        ${Number(q.avg_attempts).toFixed(1)} tries · ${Math.round(Number(q.avg_time))}s · ${q.correct_users} users
+                    </div>
+                </div>
+                <span class="badge badge-${diff}">${diff}</span>
+            `;
+            qWrap.appendChild(item);
+        });
+
+        section.appendChild(qWrap);
+        statsList.appendChild(section);
+    });
+}
+
 
 async function loadStatistics() {
     if (!statsStatus || !statsList) return;
@@ -193,34 +377,24 @@ async function loadStatistics() {
         if (!res.ok) throw new Error(`Server returned ${res.status}`);
         const data = await res.json();
         const questions = Array.isArray(data.questions) ? data.questions : [];
+        popupTotalQuestions = questions.length;
+        popupHomeworks = Array.isArray(data.homeworks) ? data.homeworks : [];
 
-        if (!questions.length) {
-            statsStatus.textContent = "No question completions recorded yet.";
-            return;
-        }
-
-        statsStatus.textContent = `Showing ${questions.length} question(s):`;
-        questions.forEach(q => {
-            const item = document.createElement("div");
-            item.className = "stat-item";
-            item.innerHTML = `
-                <div>
-                    <strong>${q.question_id}</strong>
-                    <div class="stat-meta">
-                        Avg attempts: ${q.avg_attempts.toFixed(1)} · Avg time: ${q.avg_time.toFixed(0)}s · Users: ${q.correct_users}
-                    </div>
-                </div>
-                <span class="badge badge-${q.difficulty}">${q.difficulty}</span>
-            `;
-            statsList.appendChild(item);
-        });
+        renderPopupHomeworkGroups();
     } catch (err) {
         statsStatus.textContent = `Could not load stats: ${err.message}`;
     }
 }
 
+chrome.storage.local.get({ pinnedHomework: "" }, res => {
+    popupPinnedHomework = res.pinnedHomework || "";
+    if (popupHwSelect) popupHwSelect.value = popupPinnedHomework;
+    renderPopupHomeworkGroups();
+});
+
 refreshStatsBtn?.addEventListener("click", loadStatistics);
-document.querySelector('[data-tab="tab-stats"]')?.addEventListener("click", loadStatistics);
+uiRoot.querySelector('[data-tab="tab-stats"]')?.addEventListener("click", loadStatistics);
+
 
 // ==========================================
 // LOAD SETTINGS
@@ -230,7 +404,8 @@ chrome.storage.local.get(
     [
         "previewEnabled",
         "protectionEnabled",
-        "floatingPanelEnabled"
+        "floatingPanelEnabled",
+        "calculatorEnabled"
     ],
     result => {
         if (previewToggle) {
@@ -253,6 +428,13 @@ chrome.storage.local.get(
                     ? true
                     : result.floatingPanelEnabled;
         }
+
+        if (calculatorToggle) {
+        calculatorToggle.checked =
+            result.calculatorEnabled === undefined
+                ? true
+                : result.calculatorEnabled;
+}
     }
 );
 
@@ -275,6 +457,12 @@ protectionToggle?.addEventListener("change", () => {
 panelToggle?.addEventListener("change", () => {
     chrome.storage.local.set({
         floatingPanelEnabled: panelToggle.checked
+    });
+});
+
+calculatorToggle?.addEventListener("change", () => {
+    chrome.storage.local.set({
+        calculatorEnabled: calculatorToggle.checked
     });
 });
 
@@ -461,159 +649,6 @@ chrome.storage.onChanged.addListener((changes, area) => {
         window.close();
     }
 });
-
-// ==========================================
-// LEADERBOARD
-// ==========================================
-
-const leaderboardJoinForm = $("leaderboardJoin");
-const leaderboardUsernameInput = $("leaderboardUsername");
-const leaderboardControls = $("leaderboardControls");
-const leaderboardMemberEl = $("leaderboardMember");
-const leaderboardRefreshBtn = $("leaderboardRefresh");
-const leaderboardLeaveBtn = $("leaderboardLeave");
-const leaderboardStatusEl = $("leaderboardStatus");
-const leaderboardStandingsTable = $("leaderboardStandings");
-const leaderboardAssignmentCaption = $("leaderboardAssignment");
-const leaderboardStandingsBody = leaderboardStandingsTable?.querySelector("tbody");
-
-let activeTabUrl = null;
-
-function sendLeaderboardMessage(payload) {
-    return new Promise((resolve, reject) => {
-        chrome.runtime.sendMessage(payload, response => {
-            if (chrome.runtime.lastError) {
-                reject(new Error(chrome.runtime.lastError.message));
-                return;
-            }
-            if (response?.error) {
-                reject(new Error(response.error));
-                return;
-            }
-            resolve(response?.data);
-        });
-    });
-}
-
-function getActiveTabUrl() {
-    return new Promise(resolve => {
-        chrome.tabs.query({ active: true, currentWindow: true }, tabs => {
-            const url = tabs?.[0]?.url || activeTabUrl || null;
-            if (url) activeTabUrl = url;
-            resolve(url);
-        });
-    });
-}
-
-function setLeaderboardStatus(msg) {
-    if (leaderboardStatusEl) {
-        leaderboardStatusEl.textContent = msg;
-    }
-}
-
-function renderLeaderboardStandings(data) {
-    if (!leaderboardStandingsTable || !leaderboardStandingsBody) return;
-    leaderboardStandingsBody.innerHTML = "";
-
-    if (!data || !Array.isArray(data.rows) || !data.rows.length) {
-        leaderboardStandingsTable.hidden = true;
-        setLeaderboardStatus("No standings recorded for this assignment yet.");
-        return;
-    }
-
-    if (leaderboardAssignmentCaption) {
-        leaderboardAssignmentCaption.textContent = data.assignment
-            ? `Assignment: ${data.assignment}`
-            : "Standings";
-    }
-
-    data.rows.forEach((row, idx) => {
-        const tr = document.createElement("tr");
-        const minutes = Math.round((row.milliseconds || 0) / 60000);
-        tr.innerHTML = `
-            <td>${idx + 1}</td>
-            <td>${row.username}</td>
-            <td>${row.completed ?? 0}</td>
-            <td>${row.attempts ?? 0}</td>
-            <td>${minutes}m</td>
-        `;
-        leaderboardStandingsBody.appendChild(tr);
-    });
-
-    leaderboardStandingsTable.hidden = false;
-}
-
-async function refreshLeaderboard() {
-    if (!leaderboardStatusEl) return;
-    setLeaderboardStatus("Loading leaderboard...");
-    if (leaderboardStandingsTable) leaderboardStandingsTable.hidden = true;
-
-    try {
-        const username = await sendLeaderboardMessage({ type: "leaderboard:status" });
-        const joined = Boolean(username);
-
-        if (leaderboardJoinForm) leaderboardJoinForm.hidden = joined;
-        if (leaderboardControls) leaderboardControls.hidden = !joined;
-        if (leaderboardMemberEl) {
-            leaderboardMemberEl.textContent = joined ? `Joined as ${username}` : "";
-        }
-
-        if (!joined) {
-            setLeaderboardStatus("Pick a nickname above to join the leaderboard.");
-            return;
-        }
-
-        const currentUrl = await getActiveTabUrl();
-        if (!currentUrl || !currentUrl.startsWith("https://webwork.elearning.ubc.ca/webwork2/")) {
-            setLeaderboardStatus("Open a WeBWorK assignment or question tab to view standings.");
-            return;
-        }
-
-        const standings = await sendLeaderboardMessage({
-            type: "leaderboard:standings",
-            url: currentUrl
-        });
-        setLeaderboardStatus("");
-        renderLeaderboardStandings(standings);
-    } catch (err) {
-        setLeaderboardStatus(`Could not load leaderboard: ${err.message}`);
-    }
-}
-
-leaderboardJoinForm?.addEventListener("submit", async event => {
-    event.preventDefault();
-    const username = leaderboardUsernameInput?.value.trim();
-    if (!username) {
-        setLeaderboardStatus("Please enter a valid nickname.");
-        return;
-    }
-    const submitBtn = leaderboardJoinForm.querySelector('button[type="submit"]');
-    if (submitBtn) submitBtn.disabled = true;
-    try {
-        await sendLeaderboardMessage({ type: "leaderboard:join", username });
-        if (leaderboardUsernameInput) leaderboardUsernameInput.value = "";
-        await refreshLeaderboard();
-    } catch (err) {
-        setLeaderboardStatus(`Join failed: ${err.message}`);
-    } finally {
-        if (submitBtn) submitBtn.disabled = false;
-    }
-});
-
-leaderboardLeaveBtn?.addEventListener("click", async () => {
-    leaderboardLeaveBtn.disabled = true;
-    try {
-        await sendLeaderboardMessage({ type: "leaderboard:leave" });
-        await refreshLeaderboard();
-    } catch (err) {
-        setLeaderboardStatus(`Leave failed: ${err.message}`);
-    } finally {
-        leaderboardLeaveBtn.disabled = false;
-    }
-});
-
-leaderboardRefreshBtn?.addEventListener("click", refreshLeaderboard);
-document.querySelector('[data-tab="tab-leaderboard"]')?.addEventListener("click", refreshLeaderboard);
 
 // ==========================================
 // INITIALIZE

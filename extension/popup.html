@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>WeBWorK Assistant</title>
     <link rel="stylesheet" href="popup.css" />
-    <!-- Optional: keep calculator styles separate to avoid class conflicts -->
+    <link rel="stylesheet" href="study/timer.css" />
     <link rel="stylesheet" href="calc.css" />
   </head>
 
@@ -13,40 +13,57 @@
     <header class="app-header">
       <div>
         <h3>WeBWorK Assistant</h3>
-        <p class="subtitle">Preview, Session Guard & Analytics</p>
+        <p class="subtitle">Preview, Session Guard &amp; Analytics</p>
       </div>
     </header>
 
     <nav class="tabs">
-      <button type="button" class="tab-btn active" data-tab="tab-preview">Preview</button>
+      <button type="button" class="tab-btn active" data-tab="tab-preview">Main</button>
       <button type="button" class="tab-btn" data-tab="tab-pdf">PDF</button>
       <button type="button" class="tab-btn" data-tab="tab-stats">Stats</button>
-      <button type="button" class="tab-btn" data-tab="tab-calc">Calc</button>
-      <button type="button" class="tab-btn" data-tab="tab-leaderboard" data-toolbar-only>Leaderboard</button>
+      <button type="button" class="tab-btn" data-tab="tab-study">Study</button>
+      <button type="button" class="tab-btn" data-tab="tab-leaderboard">Leaderboard</button>
     </nav>
 
     <!-- TAB 1: Preview & Session Protection -->
     <div id="tab-preview" class="tab-panel active">
+
+      <!-- Preview and feature toggles -->
       <section class="card">
+
         <label class="toggle">
           <span>Live Math Preview</span>
           <input type="checkbox" id="enabled" />
           <span class="slider"></span>
         </label>
-      </section>
-
-      <section class="card">
-        <h4>Session Protection</h4>
 
         <label class="toggle">
-          <span>Enable Protection</span>
+          <span>Show Docked Panel</span>
+          <input type="checkbox" id="floatingPanelEnabled" />
+          <span class="slider"></span>
+        </label>
+
+        <label class="toggle">
+          <span>Enable Calculator</span>
+          <input type="checkbox" id="calculatorEnabled" />
+          <span class="slider"></span>
+        </label>
+
+      </section>
+
+      <!-- Answer Saver settings -->
+      <section class="card">
+        <h4>Answer Saver</h4>
+
+        <label class="toggle">
+          <span>Enable Answer Saver</span>
           <input type="checkbox" id="protectionEnabled" />
           <span class="slider"></span>
         </label>
 
         <label class="toggle">
-          <span>Show Notifications</span>
-          <input type="checkbox" id="floatingPanelEnabled" />
+          <span>Show Answer Restoration Notifications</span>
+          <input type="checkbox" id="restorationNotificationEnabled" />
           <span class="slider"></span>
         </label>
 
@@ -63,26 +80,48 @@
 
     <!-- TAB 2: PDF Extractor -->
     <div id="tab-pdf" class="tab-panel">
-      <section class="card">
-        <h4>PDF Practice Extractor</h4>
+      <section class="card ww-pdf-card">
+        <div class="ww-pdf-header">
+          <div class="ww-pdf-title-wrap">
+            <span class="ww-pdf-icon" aria-hidden="true">PDF</span>
+            <div>
+              <h4 class="ww-pdf-title">Question Extractor</h4>
+              <p class="ww-pdf-subtitle">Extract question pages into a study PDF</p>
+            </div>
+          </div>
+          <span id="pdfPageBadge" class="ww-pdf-pill" hidden>0 pages</span>
+        </div>
 
-        <label for="pdfFileInput" class="file-label">
-          <span>Choose PDF File</span>
-          <input type="file" id="pdfFileInput" accept="application/pdf,.pdf" />
+        <label class="ww-pdf-dropzone" for="pdfFileInput">
+          <span class="ww-pdf-dropzone-text">
+            <span id="pdfFileName" class="ww-pdf-filename">Choose a PDF file</span>
+            <span id="pdfFileMeta" class="ww-pdf-filemeta">No PDF selected yet</span>
+          </span>
+          <span class="ww-pdf-browse">Browse</span>
         </label>
+        <input id="pdfFileInput" type="file" accept="application/pdf,.pdf" class="ww-pdf-hidden-input" />
 
-        <p id="pdfExtractStatus" class="status">No PDF selected.</p>
+        <div id="pdfExtractStatus" class="ww-pdf-status" data-state="info" role="status">
+          <span class="ww-pdf-dot" aria-hidden="true"></span>
+          <span id="pdfExtractStatusText">No PDF selected yet.</span>
+        </div>
 
-        <div class="actions">
-          <button id="extractPdfBtn" type="button" class="btn-primary">Extract & Download PDF</button>
+        <div class="ww-pdf-actions">
+          <button id="extractPdfBtn" type="button" class="ww-pdf-btn-primary">Extract &amp; Download</button>
           <button id="clearPdfBtn" type="button">Clear</button>
         </div>
 
-        <textarea
-          id="pdfExtractOutput"
-          rows="4"
-          placeholder="Extraction summary will appear here..."
-          readonly></textarea>
+        <div id="pdfResultCard" class="ww-pdf-result" hidden>
+          <div class="ww-pdf-result-row">
+            <span class="ww-pdf-result-label">File</span>
+            <span id="pdfOutputFile" class="ww-pdf-result-val">—</span>
+          </div>
+          <div class="ww-pdf-result-row">
+            <span class="ww-pdf-result-label">Size</span>
+            <span id="pdfOutputSize" class="ww-pdf-result-val">—</span>
+          </div>
+          <p id="pdfExtractOutput" class="ww-pdf-result-note"></p>
+        </div>
       </section>
     </div>
 
@@ -99,8 +138,24 @@
       </section>
     </div>
 
-    <!-- TAB 4: Leaderboard -->
-    <section id="tab-leaderboard" class="tab-panel card" data-toolbar-only>
+    <!-- TAB 4: Study -->
+    <div id="tab-study" class="tab-panel">
+      <section class="card">
+        <h4>Study Timer</h4>
+
+        <div id="timer-display">00:00:00</div>
+
+        <div id="timer-controls">
+          <button id="timer-toggle">Start</button>
+          <button id="timer-reset">Reset</button>
+        </div>
+
+        <p id="timer-status">Ready to start</p>
+      </section>
+    </div>
+
+    <!-- TAB 5: Leaderboard -->
+    <section id="tab-leaderboard" class="tab-panel card">
       <form id="leaderboardJoin" hidden>
         <h4>Join the leaderboard</h4>
         <p>
@@ -143,14 +198,10 @@
       </table>
     </section>
 
-    <!-- TAB 5: Calculator -->
-    <div id="tab-calc" class="tab-panel">
-      <div id="app"></div>
-    </div>
-
     <script src="calculator/calc-engine.js"></script>
     <script src="calculator/calc-ui.js"></script>
     <script src="popup.js"></script>
     <script src="leaderboard/popup.js"></script>
+    <script src="study/timer.js"></script>
   </body>
 </html>
