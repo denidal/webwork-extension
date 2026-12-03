@@ -23,7 +23,10 @@
       ".ResultsWithoutError",
       "#output_summary",
       ".latexentry",
-      ".ww-feedback-btn"
+      ".ww-feedback-btn",
+      "#preview",
+      ".MathPreview",
+      ".preview-box"
     ],
 
     // Button used to check a practice answer. "Check Answers" evaluates an answer
@@ -54,7 +57,45 @@
 
   const STORAGE_KEY = "wwPracticeSubmitted:" + location.origin + location.pathname;
 
+  function getAssignmentKey() {
+    const parts = location.pathname.split("/").filter(Boolean);
+    // Typical WeBWorK URL: /webwork2/<course>/<set>/<problem>/
+    const course = parts[1] || "defaultCourse";
+    const set =
+      document.querySelector("input[name='set']")?.value?.trim() ||
+      parts[2] ||
+      "defaultSet";
+    return `wwPracticeAssignment:${location.origin}:${course}:${set}`;
+  }
+
+  const ASSIGNMENT_KEY = getAssignmentKey();
+
   const state = { active: false, busy: false, snapshot: null };
+
+  // ---------------------------------------------------------------------------
+  // Assignment-level practice mode persistence
+  // ---------------------------------------------------------------------------
+  function getAssignmentPracticeMode() {
+    return new Promise((resolve) => {
+      try {
+        chrome.storage.local.get(ASSIGNMENT_KEY, (res) => {
+          resolve(Boolean(res && res[ASSIGNMENT_KEY]));
+        });
+      } catch (_) {
+        resolve(false);
+      }
+    });
+  }
+
+  function setAssignmentPracticeMode(enabled) {
+    return new Promise((resolve) => {
+      try {
+        chrome.storage.local.set({ [ASSIGNMENT_KEY]: Boolean(enabled) }, resolve);
+      } catch (_) {
+        resolve();
+      }
+    });
+  }
 
   // ---------------------------------------------------------------------------
   // Eligibility: has the student already submitted an answer to this question?
@@ -198,26 +239,29 @@
   }
 
   async function render() {
-    bar.classList.toggle("is-active", state.active);
-    startBtn.hidden = state.active;
+    const assignmentActive = await getAssignmentPracticeMode();
+    const isOn = state.active || assignmentActive;
+
+    bar.classList.toggle("is-active", isOn);
+    startBtn.hidden = isOn;
     checkBtn.hidden = !state.active;
-    exitBtn.hidden = !state.active;
+    exitBtn.hidden = !isOn;
     checkBtn.disabled = state.busy;
 
-    if (state.active) {
-      title.textContent = "Practice mode is on";
+    if (isOn) {
+      title.textContent = "Practice mode is on (assignment)";
       const realSubmit = !form.querySelector(`[name='${CONFIG.checkButtonName}']`);
       help.textContent =
-        "Your earlier answers are hidden. Enter a new answer and check it. " +
+        "Earlier answers and previews are hidden across this assignment. Enter a new answer and check it. " +
         (realSubmit ? "Checking uses Submit Answers, so each check counts as an attempt. " : "") +
-        "Exit to bring everything back as it was.";
+        "Exit to turn practice mode off for this assignment.";
     } else {
       title.textContent = "Practice mode";
       const ok = await isEligible();
       startBtn.disabled = !ok;
       startBtn.title = ok ? "" : "Submit an answer to this question first";
       help.textContent = ok
-        ? "Hide your earlier answers and try this question again."
+        ? "Turn on practice mode for this assignment to hide earlier answers."
         : "Available after you submit an answer to this question.";
     }
   }
@@ -225,8 +269,11 @@
   // ---------------------------------------------------------------------------
   // Activate / deactivate
   // ---------------------------------------------------------------------------
-  async function activate() {
-    if (state.active || !(await isEligible())) return;
+  async function activate({ fromAssignment = false } = {}) {
+    if (state.active) return;
+    if (!fromAssignment && !(await isEligible())) return;
+
+    await setAssignmentPracticeMode(true);
     state.snapshot = takeSnapshot();
     state.snapshot.hidden.forEach((el) => el.classList.add("ww-practice-hidden"));
     clearFields(state.snapshot);
@@ -238,7 +285,11 @@
   }
 
   async function deactivate(message) {
-    if (!state.active) return;
+    await setAssignmentPracticeMode(false);
+    if (!state.active) {
+      await render();
+      return;
+    }
     restoreSnapshot(state.snapshot);
     state.snapshot = null;
     state.active = false;
@@ -510,7 +561,7 @@
   // ---------------------------------------------------------------------------
   // Wiring
   // ---------------------------------------------------------------------------
-  startBtn.addEventListener("click", activate);
+  startBtn.addEventListener("click", () => activate());
   checkBtn.addEventListener("click", submitPractice);
   exitBtn.addEventListener("click", () => deactivate());
 
@@ -535,5 +586,12 @@
   );
 
   if (pageShowsAttempt()) rememberAttempt();
-  render();
+
+  (async () => {
+    if (await getAssignmentPracticeMode()) {
+      await activate({ fromAssignment: true });
+    } else {
+      await render();
+    }
+  })();
 })();
