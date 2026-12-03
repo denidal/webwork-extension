@@ -25,7 +25,7 @@
                 "katex.min.js",
                 "leaderboard/tracker.js",
                 "leaderboard/popup.js",
-                "study/question-stats.js",
+                "study/timer.js",
                 "content.js",
                 "session/session-protection.js",
                 "calculator/calc-engine.js",
@@ -57,6 +57,7 @@
                 "fonts/*",
                 "popup.html",
                 "popup.css",
+                "study/timer.css",
                 "calculator/*"
             ],
             "matches": [

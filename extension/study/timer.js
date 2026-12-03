@@ -1,114 +1,71 @@
-document.addEventListener("DOMContentLoaded", async () => {
+async function mountStudyTimer(root) {
+    const display = root.querySelector("#timer-display");
+    const status = root.querySelector("#timer-status");
+    const toggleButton = root.querySelector("#timer-toggle");
+    const resetButton = root.querySelector("#timer-reset");
+    if (!display || !status || !toggleButton || !resetButton) return;
 
     let startTime = null;
     let passedTime = 0;
-
-    const display = document.getElementById("timer-display");
-    const status = document.getElementById("timer-status");
-
-    const toggleButton = document.getElementById("timer-toggle");
-    const resetButton = document.getElementById("timer-reset");
-
-    async function saveTimer() {
-        await chrome.storage.local.set({
-            studyTimer : {
-                startTime : startTime,
-                passedTime : passedTime
-            }
-        });
-    }
-
-    async function loadTimer(){
-        const data = await chrome.storage.local.get("studyTimer");
-
-        if (data.studyTimer) {
-            startTime = data.studyTimer.startTime ?? null;
-            elapsedTime = data.studyTimer.elapsedTime ?? 0;
-        }
-
-        updateTimer();
-    }
-
-    function getElapsedTime() {
-        if (startTime === null) {
-            return passedTime;
-        }
-
-        return passedTime + (Date.now() - startTime);
-    }
-
-    function formatTime(milliseconds) {
-        const seconds = Math.floor(milliseconds / 1000);
-
-        const hours = Math.floor(seconds / 3600);
-        const minutes = Math.floor(seconds / 60) % 60;
-        const remainingSeconds = seconds % 60;
-
-        return String(hours).padStart(2, "0") + ":" +
-               String(minutes).padStart(2, "0") + ":" +
-               String(remainingSeconds).padStart(2, "0");
-    }
+    let tick = null;
 
     function updateTimer() {
-        display.textContent = formatTime(getElapsedTime());
+        const running = startTime !== null;
+        const milliseconds = passedTime + (running ? Date.now() - startTime : 0);
+        const seconds = Math.floor(milliseconds / 1000);
+        display.textContent = [
+            Math.floor(seconds / 3600),
+            Math.floor(seconds / 60) % 60,
+            seconds % 60
+        ].map(value => String(value).padStart(2, "0")).join(":");
 
-        if (startTime !== null){
-            toggleButton.textContent = "Pause";
-            toggleButton.classList.add("running");
-            status.textContent = "Timer running";
-        }else{
-            toggleButton.textContent = "Start";
-            toggleButton.classList.remove("running");
+        toggleButton.textContent = running ? "Pause" : "Start";
+        toggleButton.classList.toggle("running", running);
+        status.textContent = running ? "Timer running" :
+            passedTime > 0 ? "Timer paused" : "Ready to start";
 
-            if (elapsedTime > 0){
-                status.textContent = "Timer paused";
-            } else{
-                status.textContent = "Ready to start";
-            }
+        if (running && tick === null) {
+            tick = setInterval(updateTimer, 100);
+        } else if (!running && tick !== null) {
+            clearInterval(tick);
+            tick = null;
         }
     }
 
-    async function startTimer() {
-        if (startTime !== null) {
-            return;
-        }
-
-        startTime = Date.now();
-
+    function applyTimer(savedTimer) {
+        startTime = savedTimer?.startTime ?? null;
+        passedTime = savedTimer?.passedTime ?? savedTimer?.elapsedTime ?? 0;
         updateTimer();
-        await saveTimer();
     }
 
-    async function pauseTimer() {
-        if (startTime === null) {
-            return;
-        }
-
-        passedTime += Date.now() - startTime;
-        startTime = null;
-
-        updateTimer();
-        await saveTimer();
+    async function saveTimer(nextStartTime, nextPassedTime) {
+        const studyTimer = { startTime: nextStartTime, passedTime: nextPassedTime };
+        applyTimer(studyTimer);
+        await chrome.storage.local.set({ studyTimer });
     }
 
-    async function resetTimer() {
-        startTime = null;
-        passedTime = 0;
+    const data = await chrome.storage.local.get("studyTimer");
+    applyTimer(data.studyTimer);
 
-        updateTimer();
-        await saveTimer();
-    }
-
-    await loadTimer();
-
-    toggleButton.addEventListener("click", async () => {
-        if(startTime === null) {
-            await startTimer();
-        }else {
-            await pauseTimer();
+    chrome.storage.onChanged.addListener((changes, area) => {
+        if (area === "local" && changes.studyTimer) {
+            applyTimer(changes.studyTimer.newValue);
         }
     });
-    resetButton.addEventListener("click", resetTimer);
 
-    setInterval(updateTimer, 100);
-});
+    toggleButton.addEventListener("click", () => {
+        const now = Date.now();
+        return startTime === null
+            ? saveTimer(now, passedTime)
+            : saveTimer(null, passedTime + now - startTime);
+    });
+    resetButton.addEventListener("click", () => saveTimer(null, 0));
+}
+
+if (document.currentScript) {
+    document.addEventListener("DOMContentLoaded", () => {
+        mountStudyTimer(document).catch(error => {
+            console.error("[WeBWorK Study] Could not load timer:", error);
+        });
+    });
+}

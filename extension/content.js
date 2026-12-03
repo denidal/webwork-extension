@@ -444,7 +444,9 @@
         const parser = new DOMParser();
         const parsedDoc = parser.parseFromString(htmlText, "text/html");
 
-        shadow.appendChild(styleLink);
+        const timerStyleLink = styleLink.cloneNode();
+        timerStyleLink.href = chrome.runtime.getURL("study/timer.css");
+        shadow.append(styleLink, timerStyleLink);
         shadow.appendChild(extraStyle);
 
         const dockBar = document.createElement("div");
@@ -554,9 +556,9 @@
         const q = selector => shadow.querySelector(selector);
         const qAll = selector => Array.from(shadow.querySelectorAll(selector));
 
-        if (typeof studyQuestionStats !== "undefined") {
-            studyQuestionStats.mount(shadow);
-        }
+        mountStudyTimer(shadow).catch(error => {
+            console.error("[WeBWorK Study] Could not load timer:", error);
+        });
 
         // Tab switching
         const tabButtons = qAll(".tab-btn");
@@ -1143,9 +1145,6 @@
         }
     }
 
-    studyQuestionStats.track(isQuestionFullyCorrect).catch(error => {
-        console.error("[WeBWorK Study] Could not record question time:", error);
-    });
     trackQuestionCompletion();
     trackLeaderboardQuestion(isQuestionFullyCorrect);
 
