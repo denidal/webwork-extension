@@ -1,5 +1,5 @@
 // Change this URL to http://127.0.0.1:8000 when testing against local FastAPI.
-const LEADERBOARD_API = "http://127.0.0.1:8000/leaderboard";
+const LEADERBOARD_API = "https://webwork-extension.onrender.com/leaderboard";
 const MEMBER_KEY = "wwLeaderboardMember";
 const QUEUE_PREFIX = "wwLeaderboardPending:";
 const SYNC_ALARM = "wwLeaderboardSync";
